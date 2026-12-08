@@ -184,6 +184,20 @@ class MultiSenderTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(BetaTestBlocked): await transport.send()
         self.api._post.assert_awaited_once()
 
+    async def test_parallel_transport_calls_cannot_submit_twice(self):
+        entered = 0
+        both = asyncio.Event()
+        async def final_check():
+            nonlocal entered
+            entered += 1
+            if entered == 2:
+                both.set()
+            await both.wait()
+        transport = GuardedTransport(self.api, {'cid':'fake'}, build_payload('sync',PHASES,'fake'), final_check, lambda:None)
+        outcomes = await asyncio.wait_for(asyncio.gather(transport.send(), transport.send(), return_exceptions=True), 2)
+        self.assertEqual(sum(isinstance(outcome, BetaTestBlocked) for outcome in outcomes), 1)
+        self.api._post.assert_awaited_once()
+
     async def test_changed_transport_cannot_delegate_an_unknown_write_method(self):
         async def changed(delegate, device, method, data=None, *, retry=True):
             await delegate.alternative_write(device, method, data)

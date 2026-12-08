@@ -780,7 +780,7 @@ test('multi preview explains the remaining state guard for the reviewed new cont
   card._hass.language = 'en'; card.render();
   assert.match(card.shadowRoot.innerHTML, /missing or unknown zones/);
   card.multiPreview.controller_contract.explicit_values = false; card.render();
-  assert.match(card.shadowRoot.innerHTML, /has not been reviewed/);
+  assert.match(card.shadowRoot.innerHTML, /required controller interface is unavailable or incompatible/);
 });
 
 test('own multi-send asks confirmation with both exact phases before one confirm request', async () => {

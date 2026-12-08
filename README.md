@@ -32,7 +32,7 @@
 
 ## Supported device and controller
 
-| Feature | Reviewed scope |
+| Feature | Admission and compatibility |
 | --- | --- |
 | Device preparation | Cosori Turbo Tower Pro Smart **CAF-DC111S-AEU** |
 | Single-zone sending and completion notices | Airfryer Control **1.0.3-beta.3 or newer**, required interfaces must remain compatible |

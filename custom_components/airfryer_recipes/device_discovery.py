@@ -227,7 +227,10 @@ async def discover_devices(hass: Any, *, allowed_device_ids: set[str] | None = N
             capability_failures += 1
             device["compatibility"] = {"single": "capabilities", "multi": "capabilities"}
             continue
-        capabilities = normalize_capabilities(payload)
+        try:
+            capabilities = normalize_capabilities(payload)
+        except (AttributeError, TypeError, ValueError):
+            capabilities = None
         if capabilities is None:
             capability_failures += 1
             device["compatibility"] = {"single": "capabilities", "multi": "capabilities"}

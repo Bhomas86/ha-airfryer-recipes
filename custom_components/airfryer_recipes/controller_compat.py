@@ -63,7 +63,7 @@ def service_compatible(hass, name, data):
         if not callable(service.schema):
             return False
         validated = service.schema(dict(data))
-        return isinstance(validated, Mapping) and all(
+        return isinstance(validated, Mapping) and set(validated) == set(data) and all(
             key in validated and type(validated[key]) is type(value) and validated[key] == value
             for key, value in data.items()
         )

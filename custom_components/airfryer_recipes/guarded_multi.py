@@ -157,7 +157,7 @@ class GuardedTransport:
 
     def __init__(self, api, info, payload, final_check, mark_attempt):
         self.__api = api
-        self.info, self.expected = deepcopy(info), deepcopy(payload)
+        self.__info, self.__expected = deepcopy(info), deepcopy(payload)
         self.final_check, self.mark_attempt = final_check, mark_attempt
         self.attempted = False
         self.accepted = False
@@ -185,16 +185,18 @@ class GuardedTransport:
         return type(self.__api)._unwrap(result, method)
 
     async def _post(self, url, body, headers=None):
+        body = deepcopy(body)
         require(not self.attempted and headers is None and isinstance(body, dict)
                 and url == self.__api.base_url + "/cloud/v2/deviceManaged/bypassV2"
-                and body.get("cid") == self.info.get("cid") and body.get("method") == "bypassV2"
-                and isinstance(self.expected.get("accountId"), str) and bool(self.expected["accountId"])
-                and self.expected.get("readyStart") is True
-                and body.get("accountID") == self.expected["accountId"]
+                and body.get("cid") == self.__info.get("cid") and body.get("method") == "bypassV2"
+                and isinstance(self.__expected.get("accountId"), str) and bool(self.__expected["accountId"])
+                and self.__expected.get("readyStart") is True
+                and body.get("accountID") == self.__expected["accountId"]
                 and json.dumps(body.get("payload"), sort_keys=True) == json.dumps(
-                    {"method": "startMultiCook", "data": self.expected, "source": "APP"}, sort_keys=True),
+                    {"method": "startMultiCook", "data": self.__expected, "source": "APP"}, sort_keys=True),
                 "adapter_data")
         await self.final_check()
+        require(not self.attempted, "adapter_data")  # atomic after the last await
         self.attempted = True
         self.mark_attempt()
         result = await self.__api._post(url, body)
@@ -209,7 +211,7 @@ class GuardedTransport:
     async def send(self):
         require(transport_compatible(self.__api), "adapter_data")
         result = await type(self.__api).bypass_v2(
-            self, self.info, "startMultiCook", deepcopy(self.expected), retry=False)
+            self, deepcopy(self.__info), "startMultiCook", deepcopy(self.__expected), retry=False)
         require(self.attempted and self.accepted, "adapter_data")
         return result
 

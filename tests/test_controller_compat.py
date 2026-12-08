@@ -57,7 +57,7 @@ class CompatibilityTests(unittest.TestCase):
         data = single_request("device", 1, "airfry", 170, 1)
         for schema in (lambda d: {k: v for k, v in d.items() if k != "einmal"},
                        lambda d: {**d, "streng": False}, lambda d: {**d, "einmal": 1},
-                       lambda d: {**d, "variante": "other"}, lambda d: None):
+                       lambda d: {**d, "variante": "other"}, lambda d: {**d, "start": True}, lambda d: None):
             self.assertFalse(service_compatible(registry(schema), "programm_senden", data))
         hass = registry(); hass.services.async_services_for_domain = lambda _: {
             "programm_senden": NS(schema=lambda d: d, supports_response=NS(name="NONE"))}

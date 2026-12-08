@@ -32,7 +32,7 @@
 
 ## Unterstütztes Gerät und Controller
 
-| Funktion | Geprüfter Umfang |
+| Funktion | Zulassung und Kompatibilität |
 | --- | --- |
 | Gerätevorbereitung | Cosori Turbo Tower Pro Smart **CAF-DC111S-AEU** |
 | Einzelnes Fach senden und Fertigmeldungen | Airfryer Control **1.0.3-beta.3 oder neuer**, benötigte Schnittstellen müssen kompatibel bleiben |
