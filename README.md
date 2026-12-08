@@ -11,7 +11,7 @@
 
 [English](README.md) | [Deutsch](README.de.md)
 
-**Version 0.2.1 (release candidate)** manages device-independent air fryer recipes locally in Home Assistant and prepares settings on a supported appliance through [Airfryer Control](https://github.com/misterm2310/airfryer-control). Cooking starts physically at the appliance.
+**Version 0.2.1** manages device-independent air fryer recipes locally in Home Assistant and prepares settings on a supported appliance through [Airfryer Control](https://github.com/misterm2310/airfryer-control). Cooking starts physically at the appliance.
 
 - Recipe library with administrator editing, categories/tags, search, favorites and validated JSON import/export.
 - Dashboard card with independent recipe/manual settings per zone, persistent last sent settings and a visual editor.
@@ -24,7 +24,7 @@
 ## Install and set up
 
 1. Add `https://github.com/Bhomas86/ha-airfryer-recipes` to HACS as a custom **Integration** repository.
-2. Install the latest published stable version (0.2.1 after acceptance), restart Home Assistant and fully reopen the browser/Companion app.
+2. Install the latest published stable version, restart Home Assistant and fully reopen the browser/Companion app.
 3. Add **Airfryer Recipes** under Settings → Devices & services. Recipe management needs no appliance or cloud credentials.
 4. Dashboard → Edit → Add card → **Airfryer Recipes**. No dashboard is created or changed automatically. Stable versions hide commissioning tests and the card test-mode option. Cards use normal confirmed preparation; beta versions expose the test tools again.
 5. For ordinary users, explicitly share the entire appliance in the administrator recipe library, then refresh the card.

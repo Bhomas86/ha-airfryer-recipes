@@ -11,7 +11,7 @@
 
 [English](README.md) | [Deutsch](README.de.md)
 
-**Version 0.2.1 (Release-Kandidat)** verwaltet geräteunabhängige Heißluftfritteusen-Rezepte lokal in Home Assistant und stellt Einstellungen über [Airfryer Control](https://github.com/misterm2310/airfryer-control) an einem unterstützten Gerät bereit. Der Garstart erfolgt physisch am Gerät.
+**Version 0.2.1** verwaltet geräteunabhängige Heißluftfritteusen-Rezepte lokal in Home Assistant und stellt Einstellungen über [Airfryer Control](https://github.com/misterm2310/airfryer-control) an einem unterstützten Gerät bereit. Der Garstart erfolgt physisch am Gerät.
 
 - Rezeptbibliothek mit Admin-Bearbeitung, Kategorien/Tags, Suche, Favoriten und geprüftem JSON-Import/-Export.
 - Dashboard-Karte mit unabhängigen Rezept-/manuellen Werten pro Fach, dauerhaft zuletzt gesendeten Einstellungen und grafischem Editor.
@@ -24,7 +24,7 @@
 ## Installation und Einrichtung
 
 1. `https://github.com/Bhomas86/ha-airfryer-recipes` in HACS als benutzerdefiniertes **Integrationsrepository** hinzufügen.
-2. Neueste veröffentlichte Stable-Version installieren (0.2.1 nach Abnahme), Home Assistant neu starten und Browser/Companion-App vollständig neu öffnen.
+2. Neueste veröffentlichte Stable-Version installieren, Home Assistant neu starten und Browser/Companion-App vollständig neu öffnen.
 3. **Airfryer Recipes** unter Einstellungen → Geräte & Dienste hinzufügen. Rezeptverwaltung benötigt weder Gerät noch Cloud-Zugangsdaten.
 4. Dashboard → Bearbeiten → Karte hinzufügen → **Airfryer Recipes**. Kein Dashboard wird automatisch angelegt oder verändert. Stabile Versionen blenden Geräte-/Entwicklertests und den Karten-Testmodus aus. Karten verwenden normales bestätigtes Bereitstellen; Beta-Versionen zeigen die Testwerkzeuge wieder.
 5. Für normale Benutzer das gesamte Gerät ausdrücklich in der Admin-Rezeptbibliothek freigeben und die Karte aktualisieren.
