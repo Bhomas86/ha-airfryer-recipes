@@ -143,15 +143,23 @@ class DiscoveryTests(unittest.IsolatedAsyncioTestCase):
             "revision": 7, "secret": "must-not-leak",
         }
         async_call = AsyncMock(return_value=payload)
-        services = NS(has_service=Mock(return_value=True), async_call=async_call)
+        services = NS(has_service=Mock(return_value=True), async_call=async_call,
+                      async_services_for_domain=lambda _: {
+                          name: NS(schema=lambda data: data, supports_response=NS(name="ONLY"))
+                          for name in ("faehigkeiten", "programm_senden")})
+        loader = NS(async_get_integration=AsyncMock(return_value=NS(version="2.0.0")))
         hass = NS(config_entries=NS(async_loaded_entries=Mock(return_value=[self.entry])),
                   services=services)
         with patch.dict(sys.modules, {"homeassistant.helpers": helpers,
                                      "homeassistant.helpers.device_registry": dr}):
-            result = await discover_devices(hass)
+            with patch.dict(sys.modules, {"homeassistant.loader": loader}):
+                result = await discover_devices(hass)
         self.assertEqual(result["status"], "adapter_beta")
         self.assertFalse(result["live_send_enabled"])
         device = result["devices"][0]
+        self.assertEqual(device["controller_version"], "2.0.0")
+        self.assertIsNone(device["compatibility"]["single"])
+        self.assertEqual(device["compatibility"]["multi"], "adapter_data")
         self.assertIn("proof", [p["id"] for p in device["model_profile"]["programs"]])
         self.assertNotIn("proof", [p["id"] for p in device["programs"]])
         self.assertEqual(device["programs"], [{

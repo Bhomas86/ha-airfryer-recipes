@@ -2,6 +2,8 @@
 
 [English](ROADMAP.md) | [Deutsch](ROADMAP.de.md)
 
+**Issue #52 (2026-12-08, target 0.2.1):** Owner approves GPT-6.2 and all controller releases at or above the existing feature minimums, without an upper version bound. Version eligibility is not hardware certification. Validate registered public action schemas and the private transport shape before preparation; keep all existing state, permission, confirmation, no-start and one-shot guards. Completion sources remain telemetry-validated. Replace misleading production test messages; report the controller version and compatibility reasons. Implementation and full automated validation complete (300 Python tests each on 3.12/3.14, 141 JavaScript tests, HACS and Hassfest passed). On 2026-12-08 the owner grants a release-specific exception allowing real appliance acceptance after stable publication; it remains pending. [Release notes](releases/0.2.1.md).
+
 **0.2.0 (2026-11-09):** Owner requests production UI without test tools, including dashboard test mode. Stable builds hide commissioning/preview controls and use normal confirmed preparation even for existing dry_run cards; beta builds restore tools/default dry run. Backend safety/dry-run APIs remain. [Changes and upgrade](releases/0.2.0.md).
 
 **Stable 0.1.0 release gate (2026-11-09):** Owner authorizes PR #49 merge, final Actions, release PR merge and stable publication after green checks; waives another phone filename test. PR #49 merged. Consolidated stable docs/version metadata; no control/storage changes. Full matrix/HACS/Hassfest results are recorded on the release PR/release before publication. [Gate and authorization](reports/RELEASE_0_1_0.md).

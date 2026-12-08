@@ -1,7 +1,7 @@
 // Local Home Assistant custom panel. All mutations go through the authenticated API.
 const SUPPORT_TEXT = {
-  en: { expired: "The diagnostic preview expired. Show a new preview and download again.", title: "Diagnostics and completion notices", preview: "Preview diagnostics", warning: "Passwords, tokens, cookies, network addresses, personal and device IDs, names, recipes and images are excluded. Review the preview before sharing. Downloading sends nothing to GitHub.", download: "Download reviewed diagnostics", notifications: "Load completion notice settings", info: "Off by default. Choose a reported zone status sensor and a Companion mobile notification service. Only a fresh cooking → finished report triggers one notice. No notice after restart, offline gaps, cancellation or an uncertain state; no retry. Requires reviewed Airfryer Control 1.0.3-beta.3, 1.0.3 or 1.0.4-beta.1. Each zone is configured separately.", source: "Zone status sensor", target: "Mobile notification service", save: "Enable for selected zone", remove: "Disable", empty: "No completion notices enabled.", saved: "Settings saved", unavailable: "Notification settings unavailable; existing data preserved." },
-  de: { expired: "Die Diagnosevorschau ist abgelaufen. Zeige eine neue Vorschau an und lade sie erneut herunter.", title: "Diagnose und Fertigmeldungen", preview: "Diagnosevorschau anzeigen", warning: "Passwörter, Tokens, Cookies, Netzwerkadressen, persönliche und Gerätekennungen, Namen, Rezepte und Bilder sind ausgeschlossen. Prüfe die Vorschau vor dem Teilen. Der Download sendet nichts an GitHub.", download: "Geprüfte Diagnose herunterladen", notifications: "Einstellungen für Fertigmeldungen laden", info: "Standardmäßig aus. Wähle einen gemeldeten Fach-Statussensor und einen mobilen Benachrichtigungsdienst der Companion-App. Nur eine frische Meldung gart → fertig löst eine Nachricht aus. Keine Nachricht nach Neustart, Offline-Lücken, Abbruch oder unklarem Zustand; keine Wiederholung. Benötigt geprüftes Airfryer Control 1.0.3-beta.3, 1.0.3 oder 1.0.4-beta.1. Jedes Fach wird separat eingestellt.", source: "Fach-Statussensor", target: "Mobiler Benachrichtigungsdienst", save: "Für gewähltes Fach aktivieren", remove: "Deaktivieren", empty: "Keine Fertigmeldungen aktiviert.", saved: "Einstellungen gespeichert", unavailable: "Benachrichtigungseinstellungen nicht verfügbar; bestehende Daten bleiben erhalten." },
+  en: { expired: "The diagnostic preview expired. Show a new preview and download again.", title: "Diagnostics and completion notices", preview: "Preview diagnostics", warning: "Passwords, tokens, cookies, network addresses, personal and device IDs, names, recipes and images are excluded. Review the preview before sharing. Downloading sends nothing to GitHub.", download: "Download reviewed diagnostics", notifications: "Load completion notice settings", info: "Off by default. Choose a reported zone status sensor and a Companion mobile notification service. Only a fresh cooking → finished report triggers one notice. No notice after restart, offline gaps, cancellation or an uncertain state; no retry. Requires Airfryer Control 1.0.3-beta.3 or newer with compatible status reporting. Each zone is configured separately.", source: "Zone status sensor", target: "Mobile notification service", save: "Enable for selected zone", remove: "Disable", empty: "No completion notices enabled.", saved: "Settings saved", unavailable: "Notification settings unavailable; existing data preserved." },
+  de: { expired: "Die Diagnosevorschau ist abgelaufen. Zeige eine neue Vorschau an und lade sie erneut herunter.", title: "Diagnose und Fertigmeldungen", preview: "Diagnosevorschau anzeigen", warning: "Passwörter, Tokens, Cookies, Netzwerkadressen, persönliche und Gerätekennungen, Namen, Rezepte und Bilder sind ausgeschlossen. Prüfe die Vorschau vor dem Teilen. Der Download sendet nichts an GitHub.", download: "Geprüfte Diagnose herunterladen", notifications: "Einstellungen für Fertigmeldungen laden", info: "Standardmäßig aus. Wähle einen gemeldeten Fach-Statussensor und einen mobilen Benachrichtigungsdienst der Companion-App. Nur eine frische Meldung gart → fertig löst eine Nachricht aus. Keine Nachricht nach Neustart, Offline-Lücken, Abbruch oder unklarem Zustand; keine Wiederholung. Benötigt Airfryer Control ab 1.0.3-beta.3 mit kompatiblen Statusmeldungen. Jedes Fach wird separat eingestellt.", source: "Fach-Statussensor", target: "Mobiler Benachrichtigungsdienst", save: "Für gewähltes Fach aktivieren", remove: "Deaktivieren", empty: "Keine Fertigmeldungen aktiviert.", saved: "Einstellungen gespeichert", unavailable: "Benachrichtigungseinstellungen nicht verfügbar; bestehende Daten bleiben erhalten." },
 };
 const WORDS = {
   en: {
@@ -10,13 +10,13 @@ const WORDS = {
     recipeProgramMissing: "This saved identifier is not reported by the selected appliance. Choose a reported program and save to correct it; no automatic replacement is made.",
     recipeProgramsUnavailable: "No programs were reported. You can enter an identifier manually and keep editing recipes without an adapter.",
     fixRecipeProgram: "Edit recipe program",
-    betaConnection: "Connection or page changed. Old confirmations were discarded. Prepare a new test; no command will be replayed. A request already submitted cannot be recalled.",
+    betaConnection: "Connection or page changed. Old confirmations were discarded. Prepare the settings again; no command will be replayed. A request already submitted cannot be recalled.",
     betaSelectionChanged: "Selection changed. Prepare the selected settings again.",
     modelTemperatures: "Appliance temperature ranges", modelOwner: "Appliance (owner report)", modelAdapter: "Adapter report",
     modelMissing: "Not reported", modelStep: "step", modelTemperatureInfo: "Supervised sending uses the intersection of the appliance range, the reviewed adapter contract and the current adapter report. Programs missing from the adapter cannot be sent. Duration limits remain unverified.",
     batchReset: "Before changing settings: end this run's prepared settings in zones 1 and 2 and verify idle state.", resetUnavailable: "No uniquely assigned loaded zone switch is available for ending. Check the Airfryer Control entities.", resetFailed: "Ending a zone failed or has an unknown outcome. Check the appliance and use re-arming before another attempt.",
 
-    betaRecover: "Device checked – enable a new test", betaRecoverInfo: "For a new attempt, cancel prepared programs at the appliance first. Both zones must report idle/off. This check sends no control command and requires no HA restart.", betaRecoverConfirm: "Have you canceled all prepared programs at the appliance, checked both zones and remained beside it? Request a fresh read-only check and enable a new test?", betaRecovered: "Fresh idle status confirmed. Old confirmations discarded. You can show and start a new sequence without restarting HA.", betaRejected: "The adapter rejected the request. Cancel prepared programs at the appliance and use the device check before a new attempt.",
+    betaRecover: "Device checked – allow another send", betaRecoverInfo: "For a new attempt, cancel prepared programs at the appliance first. Both zones must report idle/off. This check sends no control command and requires no HA restart.", betaRecoverConfirm: "Have you canceled all prepared programs at the appliance, checked both zones and remained beside it? Request a fresh read-only check and allow another send?", betaRecovered: "Fresh idle status confirmed. Old confirmations discarded. You can prepare new settings without restarting HA.", betaRejected: "The adapter rejected the request. Cancel prepared programs at the appliance and use the device check before a new attempt.",
 
     batchTitle: "Guided appliance test", batchInfo: "One confirmation for the displayed sequence: lower, nominal and upper temperatures of seven reported programs on both zones, including Proof and its 1 °C step (30/31 °C). Up to 44 settings, one command at a time. Remain beside the empty appliance; do not press Start. The run checks reported settings between commands and stops on errors. Own prepared settings are ended before each temperature or program change. Cancel the final prepared programs at the appliance after the run.",
     batchPrepare: "Show test sequence", batchStart: "Confirm displayed sequence and start", batchStop: "Stop remaining steps",
@@ -26,8 +26,8 @@ const WORDS = {
 
     betaSelection: "Prepare selected settings for a supervised send",
     betaSelectionInfo: "Supervised beta: all seven reviewed programs, only when reported by the adapter and within their program limits. Maximum duration: 1440 minutes. Estimated capabilities remain unverified until local acceptance. No recipe is changed.",
-    betaProgram: "This program is not in the reviewed beta contract. The selected program was not substituted.",
-    betaRange: "These values are outside the appliance temperature range or reviewed adapter bounds, or exceed the 1440-minute beta limit. Reported adapter limits also apply. Nothing was clamped.",
+    betaProgram: "This program is not supported by the adapter contract. The selected program was not substituted.",
+    betaRange: "These values are outside the appliance temperature range or reviewed adapter bounds, or exceed the 1440-minute limit. Reported adapter limits also apply. Nothing was clamped.",
     betaRecipeChanged: "The recipe changed or was deleted. Select it again and prepare a new confirmation.",
     betaSource: "Select a single-phase recipe or valid manual values.",
     betaRefreshing: "Requesting a fresh device status… No settings are being sent.",
@@ -39,12 +39,12 @@ const WORDS = {
     betaConfirmWarning: "Send these exact settings ONCE? Do not press Start. Observe the appliance and both zones.",
     betaPending: "Ready for one explicit test send (expires after 15 seconds)",
     betaAccepted: "The adapter accepted the request. This is not device confirmation. Check program, temperature, duration and both zones at the appliance. Do not press Start; no heating should occur.",
-    betaUnknown: "Outcome unknown. Do not send again. Check the appliance and stop testing. Use the device check after physically canceling prepared programs to enable a new test.",
-    betaNoSend: "Test blocked; no command was sent.", betaFreshness: "The refreshed report could not be verified. No settings were sent. Check Airfryer Control and prepare a new test. Reports must be at most 15 seconds old.",
-    betaState: "The report or device state changed. Check both zones and prepare a new test.", betaZones: "Both reported zones must be idle/off, Celsius selected and SYNC/MATCH off. Cancel any prepared program at the appliance first.",
-    betaAdapter: "This test requires reviewed Airfryer Control 1.0.3-beta.3, 1.0.3 or 1.0.4-beta.1.", betaModel: "This beta test supports only CAF-DC111S-AEU.",
-    betaCaps: "The adapter did not supply suitable Air Fry test bounds.", betaBusy: "A test is already in progress. No command was queued.",
-    betaExpired: "The test confirmation expired or was consumed. Check the appliance before preparing a new test.",
+    betaUnknown: "Outcome unknown. Do not send again. Check the appliance. Use the device check after physically canceling prepared programs to allow another send.",
+    betaNoSend: "Transmission blocked; no command was sent.", betaFreshness: "The refreshed report could not be verified. No settings were sent. Check Airfryer Control and prepare the settings again. Reports must be at most 15 seconds old.",
+    betaState: "The report or device state changed. Check both zones and prepare the settings again.", betaZones: "Both reported zones must be idle/off, Celsius selected and SYNC/MATCH off. Cancel any prepared program at the appliance first.",
+    betaAdapter: "Airfryer Control is missing, its version is invalid, or it is older than the minimum required for this feature.", betaModel: "Sending is supported only for CAF-DC111S-AEU.",
+    betaCaps: "The adapter did not report compatible program limits or capabilities.", betaBusy: "A transmission is already in progress. No command was queued.",
+    betaExpired: "The confirmation expired or was consumed. Check the appliance before preparing the settings again.",
     title: "Recipe library", subtitle: "Manage recipes independently of any appliance.",
     openMenu: "Open menu", leave: "Leave",
     search: "Search recipes", all: "All categories", new: "New recipe", import: "Import JSON",
@@ -72,7 +72,8 @@ const WORDS = {
     device: "Air fryer", zone: "Zone", recipeChoice: "Settings source", manualValues: "Manual values",
     checkPreview: "Check test preview", refreshDevices: "Refresh devices", noDevices: "No supported air fryer was reported.",
     adapterMissing: "Airfryer Control is not loaded. Recipe management remains available.",
-    adapterIncompatible: "Airfryer Control data could not be read safely.", reportedOnline: "Reported online",
+    adapterService: "A required Airfryer Control action is missing or its request/response contract is incompatible.",
+    adapterIncompatible: "Airfryer Control data or transport interface is incompatible.", reportedOnline: "Reported online",
     adapterOutdated: "Install Airfryer Control 1.0.2-beta.1 or newer to load device programs.",
     capabilitiesError: "Airfryer Control did not return usable device programs.",
     offline: "Offline", unknown: "Unknown", unverifiedFreshness: "Status freshness is not verified.",
@@ -95,13 +96,13 @@ const WORDS = {
     recipeProgramMissing: "Diese gespeicherte Kennung wird vom gewählten Gerät nicht gemeldet. Zum Korrigieren ein gemeldetes Programm wählen und speichern; es wird nichts automatisch ersetzt.",
     recipeProgramsUnavailable: "Es wurden keine Programme gemeldet. Du kannst eine Kennung frei eingeben und Rezepte auch ohne Adapter weiter bearbeiten.",
     fixRecipeProgram: "Rezeptprogramm bearbeiten",
-    betaConnection: "Verbindung oder Seite gewechselt. Alte Bestätigungen wurden verworfen. Einen neuen Test vorbereiten; kein Befehl wird nachgeholt. Eine bereits übermittelte Anfrage kann nicht zurückgeholt werden.",
+    betaConnection: "Verbindung oder Seite gewechselt. Alte Bestätigungen wurden verworfen. Einstellungen erneut vorbereiten; kein Befehl wird nachgeholt. Eine bereits übermittelte Anfrage kann nicht zurückgeholt werden.",
     betaSelectionChanged: "Auswahl geändert. Die gewählten Werte erneut vorbereiten.",
     modelTemperatures: "Temperaturbereiche des Geräts", modelOwner: "Gerät (Eigentümerangabe)", modelAdapter: "Adaptermeldung",
     modelMissing: "Nicht gemeldet", modelStep: "Schritt", modelTemperatureInfo: "Beaufsichtigtes Senden verwendet die Schnittmenge aus Gerätebereich, geprüftem Adaptervertrag und aktueller Adaptermeldung. Im Adapter fehlende Programme können nicht gesendet werden. Die Zeitgrenzen bleiben ungeprüft.",
     batchReset: "Vor Wertewechsel: eigene vorbereitete Einstellungen in Fach 1 und 2 gezielt beenden und Bereitschaft prüfen.", resetUnavailable: "Kein eindeutig zugeordneter, geladener Fach-Schalter zum Beenden verfügbar. Bitte die Entitäten in Airfryer Control prüfen.", resetFailed: "Das Beenden eines Fachs ist fehlgeschlagen oder unklar. Gerät prüfen und vor einem neuen Versuch die Wiederfreigabe verwenden.",
 
-    betaRecover: "Gerät geprüft – neuen Test freigeben", betaRecoverInfo: "Für einen neuen Versuch zuerst vorbereitete Programme am Gerät abbrechen. Beide Fächer müssen bereit/aus gemeldet werden. Diese Prüfung sendet keinen Steuerbefehl und benötigt keinen HA-Neustart.", betaRecoverConfirm: "Hast du alle vorbereiteten Programme am Gerät abgebrochen, beide Fächer geprüft und bleibst daneben? Jetzt den Zustand frisch lesen und einen neuen Test freigeben?", betaRecovered: "Frischer Bereitschaftszustand bestätigt. Alte Bestätigungen verworfen. Du kannst die Testfolge ohne HA-Neustart neu anzeigen und starten.", betaRejected: "Der Adapter hat die Anfrage abgelehnt. Vorbereitete Programme am Gerät abbrechen und vor einem neuen Versuch die Geräteprüfung benutzen.",
+    betaRecover: "Gerät geprüft – erneutes Senden freigeben", betaRecoverInfo: "Für einen neuen Versuch zuerst vorbereitete Programme am Gerät abbrechen. Beide Fächer müssen bereit/aus gemeldet werden. Diese Prüfung sendet keinen Steuerbefehl und benötigt keinen HA-Neustart.", betaRecoverConfirm: "Hast du alle vorbereiteten Programme am Gerät abgebrochen, beide Fächer geprüft und bleibst daneben? Jetzt den Zustand frisch lesen und erneutes Senden freigeben?", betaRecovered: "Frischer Bereitschaftszustand bestätigt. Alte Bestätigungen verworfen. Du kannst ohne HA-Neustart neue Einstellungen vorbereiten.", betaRejected: "Der Adapter hat die Anfrage abgelehnt. Vorbereitete Programme am Gerät abbrechen und vor einem neuen Versuch die Geräteprüfung benutzen.",
 
     batchTitle: "Geführter Gerätetest", batchInfo: "Eine Bestätigung für die angezeigte Folge: untere, übliche und obere Temperaturen von sieben gemeldeten Programmen an beiden Fächern, einschließlich Gären und 1-°C-Schritt (30/31 °C). Bis zu 44 Einstellungen, jeweils ein Befehl. Am leeren Gerät bleiben; nicht Start drücken. Der Lauf prüft gemeldete Werte zwischen den Befehlen und stoppt bei Fehlern. Vor jedem Temperatur- oder Programmwechsel werden die eigenen vorbereiteten Einstellungen beendet. Nach dem Lauf die letzten vorbereiteten Programme am Gerät abbrechen.",
     batchPrepare: "Testfolge anzeigen", batchStart: "Angezeigte Testfolge bestätigen und starten", batchStop: "Restliche Schritte abbrechen",
@@ -111,8 +112,8 @@ const WORDS = {
 
     betaSelection: "Gewählte Werte für beaufsichtigtes Senden vorbereiten",
     betaSelectionInfo: "Beaufsichtigte Beta: alle sieben geprüften Programmkennungen, nur wenn vom Adapter gemeldet und innerhalb der Programmgrenzen. Höchstens 1440 Minuten. Geschätzte Fähigkeiten bleiben bis zur lokalen Abnahme ungeprüft. Rezepte werden nicht verändert.",
-    betaProgram: "Dieses Programm ist nicht im geprüften Beta-Vertrag enthalten. Das gewählte Programm wurde nicht ersetzt.",
-    betaRange: "Diese Werte liegen außerhalb des Geräte-Temperaturbereichs oder der geprüften Adaptergrenzen oder über dem Beta-Limit von 1440 Minuten. Zusätzlich gelten die gemeldeten Adaptergrenzen. Es wurden keine Werte begrenzt.",
+    betaProgram: "Dieses Programm wird vom Adaptervertrag nicht unterstützt. Das gewählte Programm wurde nicht ersetzt.",
+    betaRange: "Diese Werte liegen außerhalb des Geräte-Temperaturbereichs oder der geprüften Adaptergrenzen oder über dem Limit von 1440 Minuten. Zusätzlich gelten die gemeldeten Adaptergrenzen. Es wurden keine Werte begrenzt.",
     betaRecipeChanged: "Das Rezept wurde geändert oder gelöscht. Erneut auswählen und eine neue Bestätigung vorbereiten.",
     betaSource: "Ein einphasiges Rezept oder gültige manuelle Werte auswählen.",
     betaRefreshing: "Aktueller Gerätestatus wird angefordert … Es werden keine Einstellungen gesendet.",
@@ -124,12 +125,12 @@ const WORDS = {
     betaConfirmWarning: "Diese exakten Einstellungen EINMAL senden? Nicht auf Start drücken. Gerät und beide Fächer beobachten.",
     betaPending: "Für einen ausdrücklich bestätigten Test bereit (nach 15 Sekunden abgelaufen)",
     betaAccepted: "Der Adapter hat die Anfrage angenommen. Das ist keine Gerätebestätigung. Programm, Temperatur, Zeit und beide Fächer am Gerät prüfen. Nicht auf Start drücken; es darf kein Heizen beginnen.",
-    betaUnknown: "Ergebnis unklar. Nicht erneut senden. Gerät prüfen und Test beenden. Nach dem Abbrechen vorbereiteter Programme am Gerät die Geräteprüfung für einen neuen Test benutzen.",
-    betaNoSend: "Test gesperrt; es wurde kein Befehl gesendet.", betaFreshness: "Der aktualisierte Bericht konnte nicht bestätigt werden. Es wurden keine Einstellungen gesendet. Airfryer Control prüfen und den Test neu vorbereiten. Meldungen dürfen höchstens 15 Sekunden alt sein.",
-    betaState: "Meldung oder Gerätezustand hat sich geändert. Beide Fächer prüfen und einen neuen Test vorbereiten.", betaZones: "Beide gemeldeten Fächer müssen bereit/aus sein, Celsius gewählt und SYNC/MATCH aus. Vorbereitete Programme zuerst am Gerät abbrechen.",
-    betaAdapter: "Dieser Test benötigt geprüftes Airfryer Control 1.0.3-beta.3, 1.0.3 oder 1.0.4-beta.1.", betaModel: "Dieser Beta-Test unterstützt nur CAF-DC111S-AEU.",
-    betaCaps: "Der Adapter hat keine passenden Grenzen für den Airfry-Test geliefert.", betaBusy: "Ein Test läuft bereits. Es wurde kein Befehl vorgemerkt.",
-    betaExpired: "Die Testbestätigung ist abgelaufen oder verbraucht. Vor einem neuen Test das Gerät prüfen.",
+    betaUnknown: "Ergebnis unklar. Nicht erneut senden. Gerät prüfen. Nach dem Abbrechen vorbereiteter Programme am Gerät die Geräteprüfung zur Wiederfreigabe benutzen.",
+    betaNoSend: "Übertragung gesperrt; es wurde kein Befehl gesendet.", betaFreshness: "Der aktualisierte Bericht konnte nicht bestätigt werden. Es wurden keine Einstellungen gesendet. Airfryer Control prüfen und die Einstellungen neu vorbereiten. Meldungen dürfen höchstens 15 Sekunden alt sein.",
+    betaState: "Meldung oder Gerätezustand hat sich geändert. Beide Fächer prüfen und die Einstellungen neu vorbereiten.", betaZones: "Beide gemeldeten Fächer müssen bereit/aus sein, Celsius gewählt und SYNC/MATCH aus. Vorbereitete Programme zuerst am Gerät abbrechen.",
+    betaAdapter: "Airfryer Control fehlt, die Versionsangabe ist ungültig oder die Version ist älter als die Mindestversion dieser Funktion.", betaModel: "Senden wird nur für CAF-DC111S-AEU unterstützt.",
+    betaCaps: "Der Adapter hat keine kompatiblen Programmgrenzen oder Fähigkeiten gemeldet.", betaBusy: "Eine Übertragung läuft bereits. Es wurde kein Befehl vorgemerkt.",
+    betaExpired: "Die Bestätigung ist abgelaufen oder verbraucht. Vor erneutem Vorbereiten der Einstellungen das Gerät prüfen.",
     title: "Rezeptbibliothek", subtitle: "Rezepte unabhängig von einem Gerät verwalten.",
     openMenu: "Menü öffnen", leave: "Verlassen",
     search: "Rezepte suchen", all: "Alle Kategorien", new: "Neues Rezept", import: "JSON importieren",
@@ -157,7 +158,8 @@ const WORDS = {
     device: "Airfryer", zone: "Fach", recipeChoice: "Quelle der Werte", manualValues: "Manuelle Werte",
     checkPreview: "Testvorschau prüfen", refreshDevices: "Geräte aktualisieren", noDevices: "Es wurde kein unterstützter Airfryer gemeldet.",
     adapterMissing: "Airfryer Control ist nicht geladen. Die Rezeptverwaltung bleibt verfügbar.",
-    adapterIncompatible: "Die Daten von Airfryer Control konnten nicht sicher gelesen werden.", reportedOnline: "Als online gemeldet",
+    adapterService: "Eine benötigte Airfryer-Control-Aktion fehlt oder ihr Anfrage-/Antwortvertrag ist inkompatibel.",
+    adapterIncompatible: "Die Daten oder Transportschnittstelle von Airfryer Control sind inkompatibel.", reportedOnline: "Als online gemeldet",
     adapterOutdated: "Zum Laden der Geräteprogramme wird Airfryer Control 1.0.2-beta.1 oder neuer benötigt.",
     capabilitiesError: "Airfryer Control hat keine verwendbaren Geräteprogramme geliefert.",
     offline: "Offline", unknown: "Unbekannt", unverifiedFreshness: "Die Aktualität des Zustands ist nicht bestätigt.",
@@ -186,7 +188,7 @@ const ACCESS_TEXT = {
 };
 
 export class AirfryerRecipesPanel extends HTMLElement {
-  static get betaFeatures() { return /(?:b\d+|-beta(?:[.-]\d+)?)$/i.test("0.2.0"); }
+  static get betaFeatures() { return /(?:b\d+|-beta(?:[.-]\d+)?)$/i.test("0.2.1"); }
   get betaFeatures() { return AirfryerRecipesPanel.betaFeatures; }
   constructor() {
     super();
@@ -977,12 +979,13 @@ export class AirfryerRecipesPanel extends HTMLElement {
       connection_changed: "betaConnection",
       reset_unavailable: "resetUnavailable", reset_failed: "resetFailed", source: "betaSource", program_unsupported: "betaProgram", test_range: "betaRange", recipe_changed: "betaRecipeChanged",
       freshness: "betaFreshness", refresh_unavailable: "betaRefreshUnavailable", refresh_failed: "betaRefreshFailed", state_changed: "betaState", zones: "betaZones",
-      adapter_version: "betaAdapter", adapter_data: "adapterIncompatible", model: "betaModel", capabilities: "betaCaps",
+      adapter_version: "betaAdapter", adapter_service: "adapterService", adapter_data: "adapterIncompatible", model: "betaModel", capabilities: "betaCaps",
       busy: "betaBusy", confirmation: "betaExpired", outcome_unknown: "betaUnknown",
       connection: "reasonConnection", target: "targetMissing", unauthorized: "unauthorized",
       not_configured: "notConfigured",
     }[error?.message];
-    return `${this.words.betaNoSend} ${this.words[key || "genericError"]}`;
+    const version = this.selectedDevice()?.controller_version;
+    return `${this.words.betaNoSend} ${this.words[key || "genericError"]}${version ? ` (Airfryer Control ${version})` : ""}`;
   }
 
   showBatch() {

@@ -8,7 +8,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from custom_components.airfryer_recipes.const import DOMAIN
+from custom_components.airfryer_recipes.const import DOMAIN, FRONTEND_VERSION
 from custom_components.airfryer_recipes.panel import (
     MODULE_URL,
     PANEL_PATH,
@@ -72,5 +72,5 @@ class PanelRegistrationTests(unittest.TestCase):
         self.assertTrue(Path(card.path).is_file())
         self.assertEqual(card.url_path, f"/api/{DOMAIN}/card.js")
         self.assertFalse(card.cache_headers)
-        self.assertEqual([call[1] for call in calls if call[0] == "card"], [f"/api/{DOMAIN}/card.js?v=0.2.0"])
-        self.assertEqual(panels[0]["module_url"], f"{MODULE_URL}?v=0.2.0")
+        self.assertEqual([call[1] for call in calls if call[0] == "card"], [f"/api/{DOMAIN}/card.js?v={FRONTEND_VERSION}"])
+        self.assertEqual(panels[0]["module_url"], f"{MODULE_URL}?v={FRONTEND_VERSION}")

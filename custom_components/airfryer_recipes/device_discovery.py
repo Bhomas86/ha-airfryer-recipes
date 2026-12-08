@@ -10,7 +10,8 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from .model_profiles import describe_model_profile
+from .model_profiles import describe_model_profile, TURBO_TOWER_MODEL
+from .controller_compat import installed_version, single_reason, multi_reason
 
 UPSTREAM_DOMAIN = "airfryer_control"
 CAPABILITIES_SERVICE = "faehigkeiten"
@@ -184,11 +185,32 @@ async def discover_devices(hass: Any, *, allowed_device_ids: set[str] | None = N
         return {"status": "adapter_incompatible", "devices": [], "live_send_enabled": False}
     if not entries:
         return {"status": "adapter_missing", "devices": [], "live_send_enabled": False}
+    version = await installed_version(hass)
+    version_label = version.split("+", 1)[0] if version else None
+    for device in devices:
+        physical = registry.devices.get(device["device_id"])
+        matching = []
+        for entry in entries:
+            runtime = getattr(entry, "runtime_data", None)
+            fryers = getattr(runtime, "fryers", None)
+            if (physical is not None and entry.entry_id in physical.config_entries
+                    and isinstance(fryers, dict) and any(
+                        domain == UPSTREAM_DOMAIN and identity in fryers
+                        for domain, identity in physical.identifiers)):
+                matching.append(runtime)
+        runtime = matching[0] if len(matching) == 1 else None
+        device["controller_version"] = version_label
+        device["compatibility"] = {
+            "single": single_reason(hass, version, device["device_id"]) if device["model"] == TURBO_TOWER_MODEL else "model",
+            "multi": multi_reason(hass, version, device["device_id"], runtime) if device["model"] == TURBO_TOWER_MODEL else "model",
+        }
     try:
         service_available = hass.services.has_service(UPSTREAM_DOMAIN, CAPABILITIES_SERVICE)
     except (AttributeError, TypeError, ValueError):
         service_available = False
     if not service_available:
+        for device in devices:
+            device["compatibility"] = {"single": "adapter_service", "multi": "adapter_service"}
         return {"status": "adapter_outdated", "devices": devices, "live_send_enabled": False}
 
     capability_failures = 0
@@ -203,12 +225,19 @@ async def discover_devices(hass: Any, *, allowed_device_ids: set[str] | None = N
             )
         except Exception:  # Optional adapter failures must not break recipe management.
             capability_failures += 1
+            device["compatibility"] = {"single": "capabilities", "multi": "capabilities"}
             continue
-        capabilities = normalize_capabilities(payload)
+        try:
+            capabilities = normalize_capabilities(payload)
+        except (AttributeError, TypeError, ValueError):
+            capabilities = None
         if capabilities is None:
             capability_failures += 1
+            device["compatibility"] = {"single": "capabilities", "multi": "capabilities"}
             continue
         device.update(capabilities)
+        if not capabilities["programs"]:
+            device["compatibility"] = {"single": "capabilities", "multi": "capabilities"}
         connection = capabilities["connection"]
         device["connectivity"] = {
             "ok": "reported_online", "offline": "offline",

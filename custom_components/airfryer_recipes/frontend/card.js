@@ -1,5 +1,5 @@
 // Bundled locally; share the panel's transport, localization and token lifecycle.
-import { AirfryerRecipesPanel } from "./panel.js?v=0.2.0";
+import { AirfryerRecipesPanel } from "./panel.js?v=0.2.1";
 
 const CARD_TEXT = {
   en: {
@@ -10,6 +10,7 @@ const CARD_TEXT = {
     reported: "Reported connection and zone status; refresh to update. Sending checks fresh state again.",
     admin: "No permitted device available. Ask an administrator to share the device, then refresh.",
     test: "Test mode · no transmission", preview: "Check test preview", previewDone: "Test preview checked. No device command was sent.",
+    controller: "Airfryer Control", singleUnavailable: "Single-zone sending unavailable:", multiUnavailable: "SYNC/MATCH unavailable:",
     beta: "Settings only · start at appliance", historyError: "Last sent settings are unavailable.",
     saveError: "Transmission accepted, but last settings could not be saved. Do not resend just to save them.",
     accepted: "Settings accepted by adapter; not confirmed on the appliance. Check the appliance.",
@@ -30,6 +31,7 @@ const CARD_TEXT = {
     reported: "Gemeldete Verbindung und Fachzustände; zum Aktualisieren neu laden. Senden prüft den Zustand erneut frisch.",
     admin: "Kein freigegebenes Gerät verfügbar. Ein Administrator muss das Gerät freigeben; anschließend aktualisieren.",
     test: "Testmodus · keine Übertragung", preview: "Testvorschau prüfen", previewDone: "Testvorschau geprüft. Es wurde kein Gerätebefehl gesendet.",
+    controller: "Airfryer Control", singleUnavailable: "Einzelfach-Übertragung nicht verfügbar:", multiUnavailable: "SYNC/MATCH nicht verfügbar:",
     beta: "Nur Einstellungen · Start am Gerät", historyError: "Zuletzt gesendete Einstellungen sind nicht verfügbar.",
     saveError: "Übertragung angenommen, letzte Einstellungen konnten aber nicht gespeichert werden. Dafür nicht erneut senden.",
     accepted: "Einstellungen vom Adapter angenommen; keine Gerätebestätigung. Am Gerät kontrollieren.",
@@ -288,7 +290,7 @@ class AirfryerRecipesCard extends AirfryerRecipesPanel {
   canSend() {
     const device = this.selectedDevice();
     return this.hasDeviceAccess && !this.error && !this.busy && !this.devicesBusy && this.controlCurrent(this.controlRevision) &&
-      device?.connectivity === "reported_online" && this.selectedZone() &&
+      device?.connectivity === "reported_online" && (this.config.dry_run || !device.compatibility?.single) && this.selectedZone() &&
       ["idle", "off", "ready", "finished"].includes(this.selectedZone().status) &&
       (this.sourceMode !== "recipe" || this.selectedPreviewRecipe());
   }
@@ -304,7 +306,7 @@ class AirfryerRecipesCard extends AirfryerRecipesPanel {
   }
 
   async sendMulti(mode) {
-    if (!this.hasDeviceAccess || this.busy || !this.controlCurrent(this.controlRevision)) return;
+    if (!this.hasDeviceAccess || this.busy || !this.controlCurrent(this.controlRevision) || (!this.config.dry_run && this.selectedDevice()?.compatibility?.multi)) return;
     this.saveDraft(); this.forgetBeta();
     const sources = {};
     for (const zone of mode === "sync" ? ["1", "2"] : ["1"]) {
@@ -333,7 +335,7 @@ class AirfryerRecipesCard extends AirfryerRecipesPanel {
     } catch (error) {
       if (current()) {
         this.multiUncertain = submitted && error?.code !== "beta_test_blocked";
-        this.multiMessage = this.multiUncertain ? this.multiWords.unknown : this.multiWords.blocked;
+        this.multiMessage = this.multiUncertain ? this.multiWords.unknown : this.betaError(error);
       }
     } finally {
       if (token) this.multiRequest("multi_cancel", { token }).catch(() => {});
@@ -354,13 +356,13 @@ class AirfryerRecipesCard extends AirfryerRecipesPanel {
 
   get multiWords() {
     return this._hass?.language?.toLowerCase().startsWith("de") ? {
-      confirm: "Beide Fächer müssen bereit sein. Diese Einstellungen einmalig bereitstellen? Bleibe am Gerät. Start erfolgt nur am Gerät.", liveSync: "SYNC bereitstellen", liveMatch: "MATCH bereitstellen", blocked: "Nicht gesendet. Beide Fächer müssen frisch als bereit gemeldet sein. Controller 1.0.3 oder 1.0.4-beta.1 erforderlich. Prüfe Freigabe, Programme und Zustand.", unknown: "Ergebnis unklar. Nicht erneut senden. Beide Fächer am Gerät prüfen und vorbereitete Programme dort beenden.", title: "Beide Fächer", sync: "SYNC-Vorschau", match: "MATCH-Vorschau",
+      confirm: "Beide Fächer müssen bereit sein. Diese Einstellungen einmalig bereitstellen? Bleibe am Gerät. Start erfolgt nur am Gerät.", liveSync: "SYNC bereitstellen", liveMatch: "MATCH bereitstellen", blocked: "Nicht gesendet. Beide Fächer müssen frisch als bereit gemeldet sein. Prüfe Controller-Schnittstelle, Freigabe, Programme und Zustand.", unknown: "Ergebnis unklar. Nicht erneut senden. Beide Fächer am Gerät prüfen und vorbereitete Programme dort beenden.", title: "Beide Fächer", sync: "SYNC-Vorschau", match: "MATCH-Vorschau",
       info: "SYNC plant einen gemeinsamen Abschluss mit unterschiedlichen Werten. MATCH übernimmt die Werte von Fach 1 für beide Fächer. Bereitstellen prüft beide Fächer und startet keinen Garvorgang.",
-      missing: "Wähle zuerst die Werte in Fach 1 und für SYNC auch in Fach 2.", delay: "Geplante Wartezeit", noSend: "Nur Vorschau. Nichts an das Gerät gesendet.", guard: "Der Controller unterstützt die neuen Optionen. Unsere Integration prüft fehlende oder unbekannte Fächer selbst.", unreviewed: "Diese Controller-Version ist für die neue Schnittstelle noch nicht geprüft."
+      missing: "Wähle zuerst die Werte in Fach 1 und für SYNC auch in Fach 2.", delay: "Geplante Wartezeit", noSend: "Nur Vorschau. Nichts an das Gerät gesendet.", guard: "Der Controller unterstützt die neuen Optionen. Unsere Integration prüft fehlende oder unbekannte Fächer selbst.", unreviewed: "Die benötigte Controller-Schnittstelle ist nicht verfügbar oder inkompatibel."
     } : {
-      confirm: "Both zones must be idle. Prepare these settings once? Remain beside the appliance. Start only at the appliance.", liveSync: "Prepare SYNC", liveMatch: "Prepare MATCH", blocked: "Not sent. Both zones must freshly report idle. Requires controller 1.0.3 or 1.0.4-beta.1. Check permissions, programs and state.", unknown: "Outcome unknown. Do not resend. Check both zones physically and cancel prepared programs there.", title: "Both zones", sync: "SYNC preview", match: "MATCH preview",
+      confirm: "Both zones must be idle. Prepare these settings once? Remain beside the appliance. Start only at the appliance.", liveSync: "Prepare SYNC", liveMatch: "Prepare MATCH", blocked: "Not sent. Both zones must freshly report idle. Check controller interface, permissions, programs and state.", unknown: "Outcome unknown. Do not resend. Check both zones physically and cancel prepared programs there.", title: "Both zones", sync: "SYNC preview", match: "MATCH preview",
       info: "SYNC plans a shared finish with different settings. MATCH applies zone 1 settings to both zones. Preparing checks both zones and does not start cooking.",
-      missing: "Select settings in zone 1 first, and in zone 2 for SYNC.", delay: "Planned waiting time", noSend: "Preview only. Nothing sent to the appliance.", guard: "The controller supports the new options. Our integration checks missing or unknown zones itself.", unreviewed: "This controller version has not been reviewed for the new interface."
+      missing: "Select settings in zone 1 first, and in zone 2 for SYNC.", delay: "Planned waiting time", noSend: "Preview only. Nothing sent to the appliance.", guard: "The controller supports the new options. Our integration checks missing or unknown zones itself.", unreviewed: "The required controller interface is unavailable or incompatible."
     };
   }
 
@@ -391,7 +393,7 @@ class AirfryerRecipesCard extends AirfryerRecipesPanel {
     const device = this.selectedDevice();
     if (!this.hasDeviceAccess || !device || device.zones.length !== 2 || !device.zones.some(z => z.zone_id === 1) || !device.zones.some(z => z.zone_id === 2)) return "";
     const t = this.multiWords;
-    const disabled = this.busy || this.devicesBusy || device.connectivity !== "reported_online";
+    const disabled = this.busy || this.devicesBusy || device.connectivity !== "reported_online" || (!this.config.dry_run && Boolean(device.compatibility?.multi));
     return `<section class="preview multi-preview"><h3>${t.title}</h3><p>${t.info}</p>${this.betaFeatures ? `<button type="button" data-action="multi-sync" ${disabled ? "disabled" : ""}>${t.sync}</button> <button type="button" data-action="multi-match" ${disabled ? "disabled" : ""}>${t.match}</button>` : ""}
       ${this.multiPreview ? `<p>${t.noSend}</p>${this.multiPreview.controller_contract ? `<p>${this.multiPreview.controller_contract.explicit_values ? t.guard : t.unreviewed}</p>` : ""}${this.multiPreview.zones.map(z => `<p>${this.cardWords.zone} ${z.zone_id}: ${html(this.programName(z.settings.program))} · ${this.toDisplay(z.settings.temperature_c)} ${this.unit} · ${z.settings.duration_minutes} min · ${t.delay}: ${z.planned_delay_minutes} min</p>`).join("")}` : ""}
       <div><button type="button" data-action="multi-send-sync" ${disabled ? "disabled" : ""}>${this.config.dry_run ? t.sync : t.liveSync}</button> <button type="button" data-action="multi-send-match" ${disabled ? "disabled" : ""}>${this.config.dry_run ? t.match : t.liveMatch}</button></div>
@@ -562,7 +564,9 @@ class AirfryerRecipesCard extends AirfryerRecipesPanel {
       <label for="card-program">${t.program}</label><select id="card-program" ${disabled || this.sourceMode === "recipe" ? "disabled" : ""}>${programs.map((p) => `<option value="${html(p.id)}" ${p.id === phase.program ? "selected" : ""}>${html(p.missing ? `${this.programName(p.id)} · ${this.words.unknownProgram}` : this.programOption(p))}</option>`).join("")}</select>
       <div class="values"><div><label for="card-temperature">${t.temperature} (${this.unit})</label><input id="card-temperature" type="number" required step="1" min="${this.toDisplay(0)}" max="${this.toDisplay(400)}" value="${Number.isFinite(phase.temperature_c) ? this.toDisplay(phase.temperature_c) : ""}" ${disabled || this.sourceMode === "recipe" ? "disabled" : ""}></div><div><label for="card-duration">${t.duration} (min)</label><input id="card-duration" type="number" required step="1" min="1" max="1440" value="${Number.isFinite(phase.duration_minutes) ? phase.duration_minutes : ""}" ${disabled || this.sourceMode === "recipe" ? "disabled" : ""}></div></div>
       <button type="button" class="send" data-action="send" ${this.canSend() ? "" : "disabled"}>${this.config.dry_run ? t.preview : t.send}</button></form>
-      <p class="mode-note">${this.config.dry_run ? t.test : t.beta}</p>
+      <p class="mode-note">${this.config.dry_run ? t.test : t.beta}${device?.controller_version ? ` · ${t.controller} ${html(device.controller_version)}` : ""}</p>
+      ${!this.config.dry_run && device?.compatibility?.single ? `<p class="message" role="status">${t.singleUnavailable} ${html(this.betaError({message:device.compatibility.single}))}</p>` : ""}
+      ${!this.config.dry_run && device?.compatibility?.multi ? `<p class="message" role="status">${t.multiUnavailable} ${html(this.betaError({message:device.compatibility.multi}))}</p>` : ""}
       ${this.sendPreview ? `<div class="preview"><p>${html(this.previewMessage)}</p><p>${html(this.programName(this.sendPreview.settings.program))} · ${this.toDisplay(this.sendPreview.settings.temperature_c)} ${this.unit} · ${this.sendPreview.settings.duration_minutes} min</p><p>${(this.sendPreview.blocking_reasons || []).map((r) => html(this.reasonLabel(r))).join(" · ")}</p></div>` : ""}
       ${[this.error, this.deviceError, this.betaMessage, this.batchMessage].filter(Boolean).map((m) => `<p class="message" role="status">${html(m)}</p>`).join("")}
       ${this.needsRecovery ? `<button type="button" data-action="recover" class="recover" ${disabled ? "disabled" : ""}>${this.words.betaRecover}</button><p class="message">${this.words.betaRecoverInfo}</p>` : ""}
@@ -578,7 +582,7 @@ class AirfryerRecipesCardEditor extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this.shadowRoot.addEventListener("click", async (event) => {
       if(event.target.dataset?.customize!=="true"||!this._hass?.user?.is_admin)return;
-      await import("./personalization.js?v=0.2.0");this.customize=true;this.render();
+      await import("./personalization.js?v=0.2.1");this.customize=true;this.render();
     });
     this.shadowRoot.addEventListener("change", (event) => {
       const target = event.target;

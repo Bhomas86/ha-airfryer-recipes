@@ -23,7 +23,7 @@ async def preview(hass, connection, device_id, mode, sources):
     device = next((d for d in discovery["devices"] if d["device_id"] == device_id), None)
     if device is None or {z["zone_id"] for z in device["zones"]} != {1, 2}:
         raise PreviewTargetNotFound
-    contract = await describe_contract(hass)
+    contract = await describe_contract(hass, device)
     reasons = [contract["blocking_reason"], "multi_device_acceptance_pending"]
     reasons.extend(snapshot_blockers(device))
     # Validate our exact intended public request without submitting it.

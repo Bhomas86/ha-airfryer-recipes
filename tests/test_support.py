@@ -195,6 +195,9 @@ class SupportTests(unittest.IsolatedAsyncioTestCase):
         support = Support(self.hass, self.store)
         with patch.dict("sys.modules", {"homeassistant.helpers": helpers, "homeassistant.loader": loader}):
             self.assertEqual(set(await support.sources()), {"sensor.zone1"})
+            for version in ("1.0.6", "1.0.7", "2.0.0-beta.1", "12.0.0"):
+                loader.async_get_integration.return_value.version = version
+                self.assertEqual(set(await support.sources()), {"sensor.zone1"})
             loader.async_get_integration.return_value.version = "future"
             self.assertEqual(await support.sources(), {})
             loader.async_get_integration.side_effect = Exception("private")

@@ -184,6 +184,31 @@ class MultiSenderTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(BetaTestBlocked): await transport.send()
         self.api._post.assert_awaited_once()
 
+    async def test_parallel_transport_calls_cannot_submit_twice(self):
+        entered = 0
+        both = asyncio.Event()
+        async def final_check():
+            nonlocal entered
+            entered += 1
+            if entered == 2:
+                both.set()
+            await both.wait()
+        transport = GuardedTransport(self.api, {'cid':'fake'}, build_payload('sync',PHASES,'fake'), final_check, lambda:None)
+        outcomes = await asyncio.wait_for(asyncio.gather(transport.send(), transport.send(), return_exceptions=True), 2)
+        self.assertEqual(sum(isinstance(outcome, BetaTestBlocked) for outcome in outcomes), 1)
+        self.api._post.assert_awaited_once()
+
+    async def test_changed_transport_cannot_delegate_an_unknown_write_method(self):
+        async def changed(delegate, device, method, data=None, *, retry=True):
+            await delegate.alternative_write(device, method, data)
+        self.api.alternative_write = AsyncMock()
+        transport = GuardedTransport(self.api, {'cid':'fake'}, build_payload('sync',PHASES,'fake'), AsyncMock(), lambda:None)
+        with patch.object(type(self.api), 'bypass_v2', changed):
+            with self.assertRaises(AttributeError):
+                await transport.send()
+        self.api.alternative_write.assert_not_called()
+        self.api._post.assert_not_called()
+
     async def test_login_failure_before_device_write_is_sanitized(self):
         token=(await self.prepare())['token']
         self.api._ensure_login.side_effect=OSError('PRIVATE LOGIN FAILURE')
@@ -229,6 +254,7 @@ class BindingTests(unittest.IsolatedAsyncioTestCase):
         self.device=NS(disabled_by=None,model='CAF-DC111S-AEU',identifiers={('airfryer_control','fake')},config_entries={'entry'})
         self.registry=NS(async_get=lambda _:self.device)
         loader=NS(async_get_integration=AsyncMock(return_value=NS(version='1.0.3')))
+        self.loader=loader
         helpers=NS(device_registry=NS(async_get=lambda _:self.registry))
         self.patch=patch.dict(sys.modules,{'homeassistant.helpers':helpers,'homeassistant.loader':loader})
         self.patch.start();self.addCleanup(self.patch.stop)
@@ -236,7 +262,9 @@ class BindingTests(unittest.IsolatedAsyncioTestCase):
             return {'programme':{p:{'temperatur':[120,230],'minuten':[1,60],'temperatur_schritt':5} for p in ('airfry','roast')},
                     'verbindung':'ok','revision':self.f.revision,'letzte_meldung':self.f.last_report.isoformat()}
         self.hass=NS(is_stopping=False,config_entries=NS(async_loaded_entries=lambda _:[self.entry]),
-                     services=NS(async_call=AsyncMock(side_effect=capabilities)))
+                     services=NS(async_call=AsyncMock(side_effect=capabilities), has_service=lambda *_: True,
+                                 async_services_for_domain=lambda _: {
+                                     "faehigkeiten": NS(schema=lambda data: data, supports_response=NS(name="ONLY"))}))
 
     async def test_real_binding_refreshes_only_reads_and_rechecks_runtime_identity(self):
         from custom_components.airfryer_recipes.guarded_multi import bind
@@ -246,6 +274,25 @@ class BindingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.hass.services.async_call.call_args.args[:2],('airfryer_control','faehigkeiten'))
         self.runtime.api=api_instance()
         with self.assertRaises(BetaTestBlocked): binding.check()
+        self.api._post.assert_not_called()
+
+    async def test_future_versions_keep_actual_binding_checks(self):
+        from custom_components.airfryer_recipes.guarded_multi import bind
+        for version in ('1.0.6','1.0.7','2.0.0-beta.1','10.0.0'):
+            self.loader.async_get_integration.return_value.version=version
+            binding=await bind(self.hass,'device',PHASES,True)
+            self.assertEqual(binding.version,version)
+            binding.check()
+        self.api._post.assert_not_called()
+
+    async def test_incompatible_private_transport_blocks_before_refresh_or_write(self):
+        from custom_components.airfryer_recipes.guarded_multi import bind
+        self.loader.async_get_integration.return_value.version='2.0.0'
+        self.runtime.api=NS()
+        with self.assertRaisesRegex(BetaTestBlocked,'adapter_data'):
+            await bind(self.hass,'device',PHASES,True)
+        self.runtime.async_refresh.assert_not_called()
+        self.hass.services.async_call.assert_not_called()
         self.api._post.assert_not_called()
 
     async def test_missing_zone_after_actual_refresh_is_blocked(self):

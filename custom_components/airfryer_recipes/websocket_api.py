@@ -599,6 +599,10 @@ async def ws_diagnostics_preview(hass, connection, msg):
         await _access_admin(hass, connection)
         from .diagnostic_download import previews
         value = diagnostics(hass)
+        from .controller_compat import installed_version
+        version = await installed_version(hass)
+        if version:
+            value["controller_version"] = version.split("+", 1)[0]
         token = previews(hass).create(connection.user.id, value)
         return {"diagnostics": value, "preview_id": token}
     await _respond(hass, connection, msg, run)

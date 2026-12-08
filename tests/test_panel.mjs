@@ -945,7 +945,7 @@ test("device discovery failure does not break recipe management", async () => {
   assert.equal(panel.recipes.length, 1);
   assert.match(panel.shadowRoot.innerHTML, /Rolls/);
   assert.match(panel.shadowRoot.innerHTML, /Die Anfrage ist fehlgeschlagen/);
-  assert.match(panel.shadowRoot.innerHTML, /Daten von Airfryer Control konnten nicht sicher gelesen/);
+  assert.match(panel.shadowRoot.innerHTML, /Daten oder Transportschnittstelle von Airfryer Control sind inkompatibel/);
 });
 
 test("dry-run UI uses only reported zones and sends no live-control fields", async () => {
@@ -1182,9 +1182,9 @@ test('shipped stable version disables beta features without an override', () => 
 });
 
 test('release channel shows tools only for beta versions', () => {
- for (const [version,expected] of [['0.2.0',false],['0.2.0b1',true],['0.2.0-beta.1',true]]) {
+ for (const [version,expected] of [['0.2.1',false],['0.2.1b1',true],['0.2.1-beta.1',true]]) {
   let Panel;
-  vm.runInNewContext(source.replace('"0.2.0"',JSON.stringify(version)).replace(/^export /m,''),{
+  vm.runInNewContext(source.replace('"0.2.1"',JSON.stringify(version)).replace(/^export /m,''),{
    HTMLElement:class {},customElements:{get(){},define(name,type){Panel=type;}}
   });
   assert.equal(Panel.betaFeatures,expected);
