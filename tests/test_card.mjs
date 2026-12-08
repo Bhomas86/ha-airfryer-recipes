@@ -828,3 +828,25 @@ test('production hides dry-run and preview controls and requires normal confirme
  vm.runInNewContext("Object.defineProperty(AirfryerRecipesPanel,'betaFeatures',{configurable:true,get:()=>true});",context);
  editor.setConfig({dry_run:true});assert.match(editor.shadowRoot.innerHTML,/name="dry_run"/);
 });
+
+test('stable card shows controller version and precise incompatibility instead of test mode', async () => {
+  const calls = [];
+  const { card, context } = makeCard(async (request) => { calls.push(request); });
+  vm.runInNewContext("Object.defineProperty(AirfryerRecipesPanel,'betaFeatures',{configurable:true,get:()=>false});",context);
+  card.setConfig({dry_run:true});
+  card.selectedDevice().controller_version = "2.0.0";
+  card.selectedDevice().compatibility = {single:"adapter_service",multi:"adapter_data"};
+  card.render();
+  assert.match(card.shadowRoot.innerHTML,/Airfryer Control 2\.0\.0/);
+  assert.match(card.shadowRoot.innerHTML,/Einzelfach-Übertragung nicht verfügbar/);
+  assert.match(card.shadowRoot.innerHTML,/SYNC\/MATCH nicht verfügbar/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/Testmodus|Test gesperrt/);
+  assert.equal(Boolean(card.canSend()),false);
+  await card.sendSettings(validForm);
+  await card.sendMulti("match");
+  assert.equal(calls.length,0);
+  card.selectedDevice().compatibility = {single:null,multi:null};
+  card.render();
+  assert.equal(Boolean(card.canSend()),true);
+  assert.doesNotMatch(card.shadowRoot.innerHTML,/Einzelfach-Übertragung nicht verfügbar/);
+});

@@ -2,6 +2,8 @@
 
 [Deutsch](ROADMAP.de.md) | [English](ROADMAP.md)
 
+**Issue #52 (08.12.2026, Ziel 0.2.1):** Eigentümer genehmigt GPT-6.2 und alle Controller-Releases ab den bisherigen funktionsbezogenen Mindestversionen ohne Obergrenze. Versionszulassung ist keine Geräteabnahme. Registrierte öffentliche Aktionsschemata und interne Transportschnittstelle vor dem Bereitstellen prüfen; bestehende Status-, Berechtigungs-, Bestätigungs-, Startschutz- und Einmalprüfungen erhalten. Fertigmeldungen weiter anhand gültiger Telemetrie prüfen. Irreführende Produktiv-Testmeldungen ersetzen; Controller-Version und Kompatibilitätsgrund anzeigen. Implementierung in Prüfung; vollständige Offline-Tests und Geräteabnahme vor Stable-Release erforderlich. [Release-Kandidatenhinweise](releases/0.2.1.de.md).
+
 **0.2.0 (2026-11-09):** Eigentümer verlangt produktive Oberfläche ohne Testwerkzeuge einschließlich Dashboard-Testmodus. Stable blendet Inbetriebnahme-/Vorschautasten aus und nutzt normales bestätigtes Bereitstellen auch für bisherige dry_run-Karten; Beta zeigt Werkzeuge/Standard-Testmodus wieder. Backend-Sicherheit/Testvorschau-APIs bleiben erhalten. [Änderungen und Update](releases/0.2.0.de.md).
 
 **Stable-0.1.0-Releasebedingungen (2026-11-09):** Eigentümer erlaubt PR-#49-Merge, finale Actions, Release-PR-Merge und stabile Veröffentlichung nach grünen Prüfungen; verzichtet auf erneuten Handy-Dateinamentest. PR #49 zusammengeführt. Stabile Dokumentation/Versionsmetadaten konsolidiert; keine Steuer-/Speicheränderung. Vollständige Matrix-/HACS-/Hassfest-Ergebnisse werden vor Veröffentlichung am Release-PR/Release festgehalten. [Bedingungen und Freigabe](reports/RELEASE_0_1_0.de.md).

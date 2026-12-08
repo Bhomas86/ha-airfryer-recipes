@@ -23,20 +23,20 @@ a higher-cost model is better for every task.
   both `en` and `de` translations; English remains the default/fallback.
 - Documentation translations must remain semantically equivalent; whenever one
   language changes, update the other in the **same PR**. Include a review check.
-- Use GPT-6.1 Sol — Low for small translations and reports; choose Medium
+- Use GPT-6.2 — Low for small translations and reports; choose Medium
   or High when complexity or risk warrants it under the policy below.
 
 ## Model policy (explicit project choices)
 
-Effective 2026-10-29, the owner requires **GPT-6.1 Sol exclusively**.
+Effective 2026-12-08 (replacing the 2026-10-29 model choice), the owner requires **GPT-6.2 exclusively**.
 Only the reasoning effort varies: **Low, Medium or High** (German:
 **niedrig, mittel, hoch**). This replaces the previous model policy.
 
 | Configuration | When to recommend |
 | --- | --- |
-| **GPT-6.1 Sol — Low** | Small documentation, translations, formatting and straightforward low-risk maintenance |
-| **GPT-6.1 Sol — Medium** | **DEFAULT for normal development.** Scoped features, Python implementation, normal bug fixes, unit tests and reviews |
-| **GPT-6.1 Sol — High** | Multi-module architecture, complex Home Assistant lifecycle/async integration, migrations, difficult debugging, safety and concurrency |
+| **GPT-6.2 — Low** | Small documentation, translations, formatting and straightforward low-risk maintenance |
+| **GPT-6.2 — Medium** | **DEFAULT for normal development.** Scoped features, Python implementation, normal bug fixes, unit tests and reviews |
+| **GPT-6.2 — High** | Multi-module architecture, complex Home Assistant lifecycle/async integration, migrations, difficult debugging, safety and concurrency |
 
 These names represent choices available to the project owner, not a claim that
 an agent can inspect or change ChatGPT/Codex's model selector.
@@ -56,7 +56,7 @@ an agent can inspect or change ChatGPT/Codex's model selector.
    IMPLEMENTING OR RUNNING A LONG REASONING TASK**. Explain why and propose the
    least-expensive suitable configuration; request that the owner switch it.
    Do not silently switch models or keep coding after identifying a mismatch.
-5. Use **GPT-6.1 Sol for every task**. Recommend Low for simple tasks,
+5. Use **GPT-6.2 for every task**. Recommend Low for simple tasks,
    Medium for normal development, and High for complex or safety-critical work.
 6. Justify the recommended effort briefly. High is an allowed effort level,
    not an exception requiring a different model. Never claim to switch the
@@ -69,7 +69,7 @@ Example preflight:
 ```text
 Model check
 Task: Implement recipe JSON validation and unit tests.
-Recommended: GPT-6.1 Sol — Medium (scoped implementation).
+Recommended: GPT-6.2 — Medium (scoped implementation).
 Selected: Not verifiable in this environment.
 Action: Confirm current model before implementation; do not claim to switch it.
 ```

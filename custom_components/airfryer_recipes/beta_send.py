@@ -14,6 +14,7 @@ import time
 from typing import Any, Callable
 
 from .const import DOMAIN
+from .controller_compat import single_reason, single_request
 from .device_discovery import normalize_capabilities
 from .model_profiles import TURBO_TOWER_MODEL, TURBO_TOWER_TEMPERATURES
 from .recipe_model import CookingPhase, Recipe
@@ -22,7 +23,6 @@ from .recipe_repository import RecipeNotFoundError
 UPSTREAM = "airfryer_control"
 MODEL = TURBO_TOWER_MODEL
 VERSION = "1.0.3-beta.3"
-SUPPORTED_VERSIONS = (VERSION, "1.0.3", "1.0.4-beta.1")
 REVIEWED_COMMIT = "a9fc49e37c3d2698d21bfb361192717ff790eb6e"
 TTL_SECONDS = 15
 MAX_REPORT_AGE = 15
@@ -87,8 +87,9 @@ async def read_target(
     require(isinstance(device_id, str) and 0 < len(device_id) <= 128, "target")
     require(type(zone_id) is int and zone_id in (1, 2), "target")
     integration = await async_get_integration(hass, UPSTREAM)
-    require(integration.version in SUPPORTED_VERSIONS, "adapter_version")
-    require(hass.services.has_service(UPSTREAM, "programm_senden"), "adapter_version")
+    reason = single_reason(hass, integration.version, device_id, zone_id,
+                           phase.program, phase.temperature_c, phase.duration_minutes)
+    require(reason is None, reason or "adapter_service")
     device = dr.async_get(hass).async_get(device_id)
     require(device is not None and device.disabled_by is None, "target")
     require(device.model == MODEL, "model")
@@ -197,7 +198,9 @@ async def read_target(
     def unchanged() -> bool:
         current = dr.async_get(hass).async_get(device_id)
         return (
-            current is device and current.disabled_by is None and current.model == MODEL
+            single_reason(hass, integration.version, device_id, zone_id,
+                          phase.program, phase.temperature_c, phase.duration_minutes) is None
+            and current is device and current.disabled_by is None and current.model == MODEL
             and entry.runtime_data is runtime and runtime.fryers.get(identities[0]) is fryer
             and entry in hass.config_entries.async_loaded_entries(UPSTREAM)
             and fryer.state is state and fryer.online is True and not fryer.last_error
@@ -443,9 +446,7 @@ class BetaSender:
             self.uncertain.add(device_id)
             result = await self.hass.services.async_call(
                 UPSTREAM, "programm_senden",
-                {"geraet": device_id, "zone": zone_id, "programm": phase.program,
-                 "temperatur": phase.temperature_c, "minuten": phase.duration_minutes, "variante": "multi_app",
-                 "einmal": True, "streng": True, "bestaetigen": False},
+                single_request(device_id, zone_id, phase.program, phase.temperature_c, phase.duration_minutes),
                 blocking=True, return_response=True, context=context,
             )
         except asyncio.CancelledError:

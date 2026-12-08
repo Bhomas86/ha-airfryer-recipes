@@ -7,6 +7,7 @@ monkey-patching, credential storage, reset, refresh-after-check or retry.
 from __future__ import annotations
 
 import asyncio
+import json
 from copy import deepcopy
 from dataclasses import asdict
 from datetime import datetime, timezone
@@ -18,7 +19,7 @@ from .const import DOMAIN
 from .device_access import authorize_device, AccessDenied
 from .device_discovery import normalize_capabilities
 from .model_profiles import TURBO_TOWER_MODEL
-from .multi_contract import REVIEWED_VERSIONS
+from .controller_compat import multi_reason, transport_compatible, version_supported
 from .multi_zone import resolve_sources
 
 
@@ -65,8 +66,11 @@ class Binding:
         self.hass, self.device_id, self.device = hass, device_id, device
         self.entry, self.runtime, self.fryer, self.version = entry, runtime, fryer, version
         self.api = runtime.api
+        require(transport_compatible(self.api), "adapter_data")
         self.account_id = self.api.account_id
         require(isinstance(self.account_id, str) and bool(self.account_id), "adapter_data")
+        require(isinstance(fryer.info, dict) and isinstance(fryer.info.get("cid"), str)
+                and bool(fryer.info["cid"]), "adapter_data")
         self.info = deepcopy(fryer.info)
         self.identity = next(v for d, v in device.identifiers if d == "airfryer_control")
         self.fingerprint = None
@@ -90,7 +94,7 @@ async def bind(hass, device_id, phases, refresh):
     from homeassistant.helpers import device_registry as dr
     from homeassistant.loader import async_get_integration
     version = (await async_get_integration(hass, "airfryer_control")).version
-    require(version in REVIEWED_VERSIONS, "adapter_version")
+    require(version_supported(version, multi=True), "adapter_version")
     device = dr.async_get(hass).async_get(device_id)
     require(device is not None and device.disabled_by is None and device.model == TURBO_TOWER_MODEL, "target")
     identities = [v for d, v in device.identifiers if d == "airfryer_control"]
@@ -102,6 +106,8 @@ async def bind(hass, device_id, phases, refresh):
         if entry.entry_id in device.config_entries and identities[0] in fryers:
             matches.append((entry, runtime, fryers[identities[0]]))
     require(len(matches) == 1, "target")
+    reason = multi_reason(hass, version, device_id, matches[0][1])
+    require(reason is None, reason or "adapter_data")
     binding = Binding(hass, device_id, device, *matches[0], version)
     if refresh:
         before, requested = binding.fryer.last_report, datetime.now(timezone.utc)
@@ -140,34 +146,72 @@ def build_payload(operation, phases, account_id):
 
 
 class GuardedTransport:
-    """Per-call composition; no attribute on the controller/API is replaced."""
+    """Narrow per-call composition; unknown upstream attributes fail closed.
+
+    Never delegate an arbitrary bound transport method that could bypass _post.
+    Login and the one raw HTTP request use the existing controller API.
+    """
+    _READ_ATTRIBUTES = frozenset({"base_url", "_lang", "_account_id",
+                                 "_current_region", "_time_zone", "_country_code",
+                                 "_ensure_login", "_trace"})
+
     def __init__(self, api, info, payload, final_check, mark_attempt):
-        self.api, self.info, self.expected = api, deepcopy(info), deepcopy(payload)
+        self.__api = api
+        self.info, self.expected = deepcopy(info), deepcopy(payload)
         self.final_check, self.mark_attempt = final_check, mark_attempt
         self.attempted = False
+        self.accepted = False
 
     def __getattr__(self, name):
-        return getattr(self.api, name)
+        if name in self._READ_ATTRIBUTES:
+            return getattr(self.__api, name)
+        raise AttributeError(name)
+
+    @property
+    def _token(self):
+        return self.__api._token
+
+    @_token.setter
+    def _token(self, value):
+        # The reviewed one-shot helper invalidates an expired token for the next
+        # explicit attempt; it never retries the current device write.
+        require(value is None, "adapter_data")
+        self.__api._token = None
+
+    async def _once(self, callback):
+        return await type(self.__api)._once(self, callback)
+
+    def _unwrap(self, result, method):
+        return type(self.__api)._unwrap(result, method)
 
     async def _post(self, url, body, headers=None):
-        require(not self.attempted and headers is None
-                and url == self.api.base_url + "/cloud/v2/deviceManaged/bypassV2"
+        require(not self.attempted and headers is None and isinstance(body, dict)
+                and url == self.__api.base_url + "/cloud/v2/deviceManaged/bypassV2"
                 and body.get("cid") == self.info.get("cid") and body.get("method") == "bypassV2"
                 and isinstance(self.expected.get("accountId"), str) and bool(self.expected["accountId"])
+                and self.expected.get("readyStart") is True
                 and body.get("accountID") == self.expected["accountId"]
-                and body.get("payload") == {"method": "startMultiCook", "data": self.expected, "source": "APP"}, "adapter_data")
+                and json.dumps(body.get("payload"), sort_keys=True) == json.dumps(
+                    {"method": "startMultiCook", "data": self.expected, "source": "APP"}, sort_keys=True),
+                "adapter_data")
         await self.final_check()
         self.attempted = True
         self.mark_attempt()
-        result = await self.api._post(url, body)
+        result = await self.__api._post(url, body)
         require(isinstance(result, dict) and type(result.get("code")) is int, "adapter_data")
         inner = result.get("result")
         if isinstance(inner, dict) and inner.get("code") is not None:
             require(type(inner["code"]) is int, "adapter_data")
+        self.accepted = result["code"] == 0 and (
+            not isinstance(inner, dict) or inner.get("code") in (None, 0))
         return result
 
     async def send(self):
-        return await type(self.api).bypass_v2(self, self.info, "startMultiCook", deepcopy(self.expected), retry=False)
+        require(transport_compatible(self.__api), "adapter_data")
+        result = await type(self.__api).bypass_v2(
+            self, self.info, "startMultiCook", deepcopy(self.expected), retry=False)
+        require(self.attempted and self.accepted, "adapter_data")
+        return result
 
 
 class MultiSender:

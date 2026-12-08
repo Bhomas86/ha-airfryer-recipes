@@ -1182,9 +1182,9 @@ test('shipped stable version disables beta features without an override', () => 
 });
 
 test('release channel shows tools only for beta versions', () => {
- for (const [version,expected] of [['0.2.0',false],['0.2.0b1',true],['0.2.0-beta.1',true]]) {
+ for (const [version,expected] of [['0.2.1',false],['0.2.1b1',true],['0.2.1-beta.1',true]]) {
   let Panel;
-  vm.runInNewContext(source.replace('"0.2.0"',JSON.stringify(version)).replace(/^export /m,''),{
+  vm.runInNewContext(source.replace('"0.2.1"',JSON.stringify(version)).replace(/^export /m,''),{
    HTMLElement:class {},customElements:{get(){},define(name,type){Panel=type;}}
   });
   assert.equal(Panel.betaFeatures,expected);

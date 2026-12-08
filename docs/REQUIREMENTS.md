@@ -2,6 +2,8 @@
 
 [English](REQUIREMENTS.md) | [Deutsch](REQUIREMENTS.de.md)
 
+**Issue #52 (2026-12-08, target 0.2.1):** Owner approves GPT-6.2 and all controller releases at or above the existing feature minimums, without an upper version bound. Version eligibility is not hardware certification. Validate registered public action schemas and the private transport shape before preparation; keep all existing state, permission, confirmation, no-start and one-shot guards. Completion sources remain telemetry-validated. Replace misleading production test messages; report the controller version and compatibility reasons. Implementation under review; full offline tests and real-device acceptance required before stable release. [Release candidate notes](releases/0.2.1.md).
+
 **0.2.0 (2026-11-09):** Owner requests production UI without test tools, including dashboard test mode. Stable builds hide commissioning/preview controls and use normal confirmed preparation even for existing dry_run cards; beta builds restore tools/default dry run. Backend safety/dry-run APIs remain. [Changes and upgrade](releases/0.2.0.md).
 
 **Stable 0.1.0 release gate (2026-11-09):** Owner authorizes PR #49 merge, final Actions, release PR merge and stable publication after green checks; waives another phone filename test. PR #49 merged. Consolidated stable docs/version metadata; no control/storage changes. Full matrix/HACS/Hassfest results are recorded on the release PR/release before publication. [Gate and authorization](reports/RELEASE_0_1_0.md).
@@ -70,7 +72,7 @@ Last consolidated: 2026-10-24. Project language policy: English default UI langu
 | 27 | Guided onboarding (B) | Detect device if present, choose model/zones, optional sample recipes, help add card; permit setup without appliance. |
 | 28 | Stable releases + beta (B) | HACS via GitHub Releases; optional prereleases, CI checks, English/German release notes; no automatic breaking migrations. |
 | 29 | Automated + real tests (B) | Offline mock CI, documented local test checklist; real Cosori test only on user's HA, no cloud/LAN access for Codex. |
-| 30 | Structured GitHub/Codex workflow (B) | AGENTS.md, bilingual requirements/roadmap/reports and issue/PR descriptions, dedicated branches, automated checks. Enforce explicit model/task check and escalation rules in AGENTS.md. From 2026-10-29: GPT-6.1 Sol exclusively, with Low, Medium or High reasoning effort; supersedes earlier model recommendations. Use Actions sparingly: small targeted development checks, full runs at section boundaries; no code CI for documentation-only changes or duplicate merge runs. |
+| 30 | Structured GitHub/Codex workflow (B) | AGENTS.md, bilingual requirements/roadmap/reports and issue/PR descriptions, dedicated branches, automated checks. Enforce explicit model/task check and escalation rules in AGENTS.md. From 2026-10-29: GPT-6.2 exclusively, with Low, Medium or High reasoning effort; supersedes earlier model recommendations. Use Actions sparingly: small targeted development checks, full runs at section boundaries; no code CI for documentation-only changes or duplicate merge runs. |
 | 31 | Modular Home Assistant architecture (B) | One HACS package with Python backend, separate admin recipe panel and Lovelace dashboard card, versioned local store, authenticated backend API and replaceable device adapters. No additional services. See [Architecture](ARCHITECTURE.md). |
 
 ## Core user workflow

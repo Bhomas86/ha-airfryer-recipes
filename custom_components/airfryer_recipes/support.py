@@ -11,6 +11,7 @@ import logging
 import re
 
 from .const import DOMAIN, FRONTEND_VERSION
+from .controller_compat import version_supported
 from .device_access import active_user, AccessDenied
 from .recipe_model import RecipeValidationError
 
@@ -128,8 +129,7 @@ class Support:
         from homeassistant.loader import async_get_integration
         try:
             integration = await async_get_integration(self.hass, "airfryer_control")
-            from .beta_send import SUPPORTED_VERSIONS
-            if integration.version not in SUPPORTED_VERSIONS:
+            if not version_supported(integration.version):
                 return {}
             loaded = {e.entry_id for e in self.hass.config_entries.async_loaded_entries("airfryer_control")}
             return {e.entity_id: e for e in er.async_get(self.hass).entities.values()

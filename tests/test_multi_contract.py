@@ -57,13 +57,15 @@ class ContractTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn('freshness_unverified',snapshot_blockers({**device,'reported_at':stamp.isoformat()},now))
         self.assertIn('freshness_unverified',snapshot_blockers({**device,'revision':True},now))
 
-    async def test_only_reviewed_versions_identified_and_none_enable_live(self):
+    async def test_versions_without_upper_bound_still_require_transport_shape_and_never_enable_live_in_preview(self):
         loader=NS(async_get_integration=AsyncMock())
         with patch.dict(sys.modules, {'homeassistant.loader':loader}):
-            for version,expected in [('1.0.3',True),('1.0.4-beta.1',True),('future',False),('1.0.3-beta.3',False)]:
+            for version,expected in [('1.0.3',True),('1.0.4-beta.1',True),('1.0.6',True),('1.0.7',True),('2.0.0-beta.1',True),('future',False),('1.0.3-beta.3',False)]:
                 loader.async_get_integration.return_value=NS(version=version)
-                result=await describe_contract(NS())
+                result=await describe_contract(NS(), {'compatibility': {'multi': None}})
+                self.assertEqual(result['version_eligible'],expected)
                 self.assertEqual(result['explicit_values'],expected)
+                self.assertFalse((await describe_contract(NS(), {'compatibility': {'multi': 'adapter_data'}}))['own_guard_available'])
                 self.assertFalse(result['live_send_enabled'])
             loader.async_get_integration.side_effect=OSError('private')
             self.assertIsNone((await describe_contract(NS()))['reviewed_version'])

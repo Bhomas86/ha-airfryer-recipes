@@ -590,6 +590,9 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
                         "letzte_meldung": self.reported.isoformat(), "revision": 7}
         self.hass = NS(config_entries=NS(async_loaded_entries=Mock(return_value=[self.entry])),
                        services=NS(has_service=Mock(return_value=True),
+                                   async_services_for_domain=lambda _: {
+                                       name: NS(schema=lambda data: data, supports_response=NS(name="ONLY"))
+                                       for name in ("faehigkeiten", "programm_senden")},
                                    async_call=AsyncMock(return_value=self.payload)),
                        states=NS(get=Mock(return_value=NS(state="ready"))))
         helpers = ModuleType("homeassistant.helpers")
@@ -631,16 +634,26 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all(c.args[1]=='faehigkeiten' for c in self.hass.services.async_call.await_args_list))
 
     async def test_reviewed_stable_and_beta_keep_single_zone_read_guards(self):
-        for version in ('1.0.3','1.0.4-beta.1'):
+        for version in ('1.0.3','1.0.4-beta.1','1.0.4','1.0.6','1.0.7','2.0.0-beta.1','9.0.0'):
             self.integration.version=version
             target=await self.read()
             self.assertIn(version,target.fingerprint)
             self.assertTrue(target.unchanged())
 
-    async def test_unreviewed_adapter_releases_are_blocked_before_any_service_call(self):
-        for version in ['1.0.2-beta.1','1.0.2','1.0.3-beta.1','1.0.3-beta.2','1.0.4-beta.2','1.0.4']:
+    async def test_old_or_malformed_adapter_releases_are_blocked_before_any_service_call(self):
+        for version in ['1.0.2-beta.1','1.0.2','1.0.3-beta.1','1.0.3-beta.2','future']:
             self.integration.version=version
             with self.assertRaisesRegex(BetaTestBlocked,'adapter_version'):await self.read()
+        self.hass.services.async_call.assert_not_awaited()
+
+    async def test_new_controller_missing_safety_parameter_blocks_before_reads_or_writes(self):
+        self.integration.version = "2.0.0"
+        self.hass.services.async_services_for_domain = lambda _: {
+            "faehigkeiten": NS(schema=lambda data: data, supports_response=NS(name="ONLY")),
+            "programm_senden": NS(schema=lambda data: {k: v for k, v in data.items() if k != "einmal"},
+                                  supports_response=NS(name="ONLY"))}
+        with self.assertRaisesRegex(BetaTestBlocked, "adapter_service"):
+            await self.read()
         self.hass.services.async_call.assert_not_awaited()
 
     async def test_complete_temperature_batch_uses_real_sender_and_fresh_state_validation(self):

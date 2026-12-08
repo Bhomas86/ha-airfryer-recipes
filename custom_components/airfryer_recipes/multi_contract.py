@@ -7,6 +7,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 
 from .beta_send import validate_settings
+from .controller_compat import installed_version, version_supported
 from .recipe_model import CookingPhase, RecipeValidationError
 from .model_profiles import TURBO_TOWER_MODEL
 
@@ -16,19 +17,17 @@ REVIEWED_VERSIONS = {
 }
 
 
-async def describe_contract(hass):
-    version = None
-    try:
-        from homeassistant.loader import async_get_integration
-        integration = await async_get_integration(hass, "airfryer_control")
-        if integration.version in REVIEWED_VERSIONS:
-            version = integration.version
-    except Exception:
-        pass  # The optional controller never prevents recipe management.
-    return {"reviewed_version": version, "explicit_values": version is not None,
-            "live_send_enabled": False,
-            "own_guard_available": version is not None,
-            "blocking_reason": "multi_confirmation_required" if version else "multi_contract_unreviewed"}
+async def describe_contract(hass, device=None):
+    version = await installed_version(hass)
+    eligible = version_supported(version, multi=True)
+    # A version alone does not establish that the private transport is usable.
+    available = eligible and isinstance(device, dict) and (
+        "compatibility" in device and device["compatibility"].get("multi") is None)
+    return {"reviewed_version": version if version in REVIEWED_VERSIONS else None,
+            "controller_version": version.split("+", 1)[0] if version else None,
+            "version_eligible": eligible, "explicit_values": available,
+            "live_send_enabled": False, "own_guard_available": available,
+            "blocking_reason": "multi_confirmation_required" if available else "multi_contract_unreviewed"}
 
 
 def snapshot_blockers(device, now=None):
