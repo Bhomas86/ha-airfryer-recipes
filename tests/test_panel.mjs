@@ -945,7 +945,7 @@ test("device discovery failure does not break recipe management", async () => {
   assert.equal(panel.recipes.length, 1);
   assert.match(panel.shadowRoot.innerHTML, /Rolls/);
   assert.match(panel.shadowRoot.innerHTML, /Die Anfrage ist fehlgeschlagen/);
-  assert.match(panel.shadowRoot.innerHTML, /Daten von Airfryer Control konnten nicht sicher gelesen/);
+  assert.match(panel.shadowRoot.innerHTML, /Daten oder Transportschnittstelle von Airfryer Control sind inkompatibel/);
 });
 
 test("dry-run UI uses only reported zones and sends no live-control fields", async () => {
