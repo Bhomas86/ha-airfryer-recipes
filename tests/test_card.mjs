@@ -330,7 +330,8 @@ test("card/editor registration, English fallback and escaping use no copied imag
   assert.equal(context.window.customCards[0].type, "airfryer-recipes-card");
   assert.equal(card.constructor.getStubConfig().dry_run, true);
   assert.equal(card.constructor.getConfigElement() instanceof elements.get("airfryer-recipes-card-editor"), true);
-  assert.match(cardSource, /\.\/panel\.js\?v=0\.2\.0/);
+  const manifest = JSON.parse(readFileSync(new URL("../custom_components/airfryer_recipes/manifest.json", import.meta.url), "utf8"));
+  assert.ok(cardSource.includes(`./panel.js?v=${manifest.version}`));
 });
 
 test("visual editor uses safe defaults and emits dashboard configuration only", () => {
