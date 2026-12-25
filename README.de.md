@@ -11,7 +11,7 @@
 
 [English](README.md) | [Deutsch](README.de.md)
 
-**Version 0.2.1** verwaltet geräteunabhängige Heißluftfritteusen-Rezepte lokal in Home Assistant und stellt Einstellungen über [Airfryer Control](https://github.com/misterm2310/airfryer-control) an einem unterstützten Gerät bereit. Der Garstart erfolgt physisch am Gerät.
+**Version 0.2.2** verwaltet geräteunabhängige Heißluftfritteusen-Rezepte lokal in Home Assistant und stellt Einstellungen über [Airfryer Control](https://github.com/misterm2310/airfryer-control) an einem unterstützten Gerät bereit. Der Garstart erfolgt physisch am Gerät.
 
 - Rezeptbibliothek mit Admin-Bearbeitung, Kategorien/Tags, Suche, Favoriten und geprüftem JSON-Import/-Export.
 - Dashboard-Karte mit unabhängigen Rezept-/manuellen Werten pro Fach, dauerhaft zuletzt gesendeten Einstellungen und grafischem Editor.
@@ -54,7 +54,7 @@ Diagnoseexport verwendet ausschließlich freigegebene technische Felder mit Vors
 
 ## Release und Prüfung
 
-[Release Notes 0.2.1](docs/releases/0.2.1.de.md) · [Abschließende Releasefreigabe](docs/reports/RELEASE_0_1_0.de.md) · [SYNC-/MATCH-Entwurf und Abnahme](docs/reports/ISSUE_1_OWN_GUARD.de.md) · [Anforderungen](docs/REQUIREMENTS.de.md) · [Roadmap](docs/ROADMAP.de.md).
+[Release Notes 0.2.2](docs/releases/0.2.2.de.md) · [Abschließende Releasefreigabe](docs/reports/RELEASE_0_1_0.de.md) · [SYNC-/MATCH-Entwurf und Abnahme](docs/reports/ISSUE_1_OWN_GUARD.de.md) · [Anforderungen](docs/REQUIREMENTS.de.md) · [Roadmap](docs/ROADMAP.de.md).
 
 Der Eigentümer bestätigt Gerätevorbereitung, SYNC/MATCH, Abbrechen ohne Senden, keinen automatischen Heizstart, Speicherung, Berechtigungen und eine echte Fertigmeldung. Die Diagnose-Dateinamenkorrektur wurde ohne erneuten Handytest akzeptiert; diese Unterscheidung ist dokumentiert. Automatisierte Tests verwenden Simulationen statt echter Geräte. Frühere Beta-Notizen/-Berichte bleiben unter `docs/releases` und `docs/reports` als historische Nachweise erhalten.
 

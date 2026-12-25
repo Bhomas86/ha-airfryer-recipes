@@ -11,7 +11,7 @@
 
 [English](README.md) | [Deutsch](README.de.md)
 
-**Version 0.2.1** manages device-independent air fryer recipes locally in Home Assistant and prepares settings on a supported appliance through [Airfryer Control](https://github.com/misterm2310/airfryer-control). Cooking starts physically at the appliance.
+**Version 0.2.2** manages device-independent air fryer recipes locally in Home Assistant and prepares settings on a supported appliance through [Airfryer Control](https://github.com/misterm2310/airfryer-control). Cooking starts physically at the appliance.
 
 - Recipe library with administrator editing, categories/tags, search, favorites and validated JSON import/export.
 - Dashboard card with independent recipe/manual settings per zone, persistent last sent settings and a visual editor.
@@ -54,7 +54,7 @@ Diagnostic export uses only allowlisted technical fields, with preview before do
 
 ## Release and validation
 
-[0.2.1 release notes](docs/releases/0.2.1.md) · [Final release gate](docs/reports/RELEASE_0_1_0.md) · [SYNC/MATCH design and acceptance](docs/reports/ISSUE_1_OWN_GUARD.md) · [Requirements](docs/REQUIREMENTS.md) · [Roadmap](docs/ROADMAP.md).
+[0.2.2 release notes](docs/releases/0.2.2.md) · [Final release gate](docs/reports/RELEASE_0_1_0.md) · [SYNC/MATCH design and acceptance](docs/reports/ISSUE_1_OWN_GUARD.md) · [Requirements](docs/REQUIREMENTS.md) · [Roadmap](docs/ROADMAP.md).
 
 The owner confirmed device preparation, SYNC/MATCH, cancellation without sending, no automatic heating start, persistence, permissions and a real completion notice. The owner accepted the diagnostic filename correction without another phone test; that distinction is documented. Automated tests use mocks, not real appliances. Historical beta notes/reports remain under `docs/releases` and `docs/reports` as historical evidence.
 

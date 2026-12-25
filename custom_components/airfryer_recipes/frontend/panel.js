@@ -188,7 +188,7 @@ const ACCESS_TEXT = {
 };
 
 export class AirfryerRecipesPanel extends HTMLElement {
-  static get betaFeatures() { return /(?:b\d+|-beta(?:[.-]\d+)?)$/i.test("0.2.1"); }
+  static get betaFeatures() { return /(?:b\d+|-beta(?:[.-]\d+)?)$/i.test("0.2.2"); }
   get betaFeatures() { return AirfryerRecipesPanel.betaFeatures; }
   constructor() {
     super();
