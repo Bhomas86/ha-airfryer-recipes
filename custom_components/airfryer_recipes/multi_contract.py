@@ -6,7 +6,7 @@ response validation can be completed independently without appliance writes.
 from dataclasses import asdict
 from datetime import datetime, timezone
 
-from .beta_send import validate_settings
+from .beta_send import validate_settings, MAX_REPORT_AGE
 from .controller_compat import installed_version, version_supported
 from .recipe_model import CookingPhase, RecipeValidationError
 from .model_profiles import TURBO_TOWER_MODEL
@@ -40,7 +40,7 @@ def snapshot_blockers(device, now=None):
         blockers.append("connection_unknown")
     try:
         reported = datetime.fromisoformat(device.get("reported_at", ""))
-        fresh = 0 <= (now - reported).total_seconds() <= 15
+        fresh = 0 <= (now - reported).total_seconds() <= MAX_REPORT_AGE
     except (ValueError, TypeError):
         fresh = False
     if not fresh or type(device.get("revision")) is not int or device["revision"] < 0:
@@ -50,7 +50,7 @@ def snapshot_blockers(device, now=None):
             or any(not isinstance(z, dict) or type(z.get("zone_id")) is not int for z in zones)
             or {z["zone_id"] for z in zones} != {1, 2}):
         blockers.append("zone_report_missing")
-    elif any(z.get("status") not in ("idle", "off") for z in zones):
+    elif any(z.get("status") not in ("idle", "off", "ready") for z in zones):
         blockers.append("zone_not_idle")
     return blockers
 

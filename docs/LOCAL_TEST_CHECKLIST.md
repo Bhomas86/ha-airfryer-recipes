@@ -36,3 +36,14 @@ For the large supervised temperature run, use [the exact table/procedure](report
 ## Release status and later work
 
 Before candidate/stable promotion, retain the focused native restart result and official HACS/Hassfest validation. Local mock/metadata tests are recorded separately; no Actions may run until the owner changes that instruction. Diagnostics export, guided onboarding, notifications, active-zone modification and SYNC/MATCH are planned separately and must not be presented as implemented here. Record any real check as PASS / FAIL / NOT TESTED, with version, expected/actual outcome and no credentials, cloud IDs or raw diagnostic dumps.
+
+
+## Independent preparation regression (2026-12-25)
+
+Remain beside the empty appliance; do not press Start. Verify each accepted setting on the appliance:
+- [ ] Prepare zone 1, then immediately prepare zone 2 without clearing zone 1. Both settings remain as selected.
+- [ ] Change the prepared values of zone 1 again without resetting zone 2.
+- [ ] With both zones waiting for physical start, prepare SYNC, then MATCH. Check the planned values, not cooking.
+- [ ] Leave the confirmation dialog open for 30 seconds; confirm once while both zones remain in the same state. Periodic status reports must not invalidate it.
+- [ ] Cancel a confirmation; nothing is sent. If any result is unknown, physically check and clear both zones, then use read-only recovery.
+- [ ] No heating started; clear the preparations at the appliance at the end.

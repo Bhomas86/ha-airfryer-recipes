@@ -36,3 +36,14 @@ Für den großen beaufsichtigten Temperaturlauf die [exakte Tabelle/Anleitung](r
 ## Release-Stand und spätere Arbeit
 
 Vor Kandidat/stabiler Veröffentlichung gezieltes natives Neustartergebnis und offizielle HACS-/Hassfest-Validierung nachweisen. Lokale Simulationen/Metadatenprüfungen werden getrennt dokumentiert; ohne geänderte Eigentümeranweisung keine Actions starten. Diagnoseexport, geführte Ersteinrichtung, Benachrichtigungen, Änderungen aktiver Fächer und SYNC/MATCH sind getrennt geplant und dürfen hier nicht als umgesetzt erscheinen. Reale Prüfungen als BESTANDEN / FEHLGESCHLAGEN / NICHT GETESTET mit Version, Soll-/Ist-Ergebnis und ohne Zugangsdaten, Cloudkennungen oder rohe Diagnosedumps dokumentieren.
+
+
+## Regressionstest: unabhängige Bereitstellung (25.12.2026)
+
+Beim leeren Gerät bleiben und Start nicht drücken. Jede angenommene Einstellung am Gerät prüfen:
+- [ ] Fach 1 vorbereiten, danach unmittelbar Fach 2 ohne Fach 1 freizumachen. Beide Werte bleiben wie gewählt erhalten.
+- [ ] Die vorbereiteten Werte von Fach 1 nochmals ändern, ohne Fach 2 zurückzusetzen.
+- [ ] Mit beiden auf den physischen Start wartenden Fächern SYNC und danach MATCH bereitstellen. Geplante Werte, nicht den Garvorgang prüfen.
+- [ ] Bestätigungsdialog 30 Sekunden geöffnet lassen; einmal bestätigen, während beide Fächer im gleichen Zustand bleiben. Periodische Statusmeldungen dürfen die Bestätigung nicht ungültig machen.
+- [ ] Bestätigung abbrechen; nichts wird gesendet. Bei unklarem Ergebnis beide Fächer am Gerät prüfen und freimachen, dann lesend wieder freigeben.
+- [ ] Kein Heizen gestartet; abschließend vorbereitete Programme am Gerät beenden.

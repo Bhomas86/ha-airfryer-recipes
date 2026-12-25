@@ -44,7 +44,7 @@ Airfryer Control ist für die Rezeptverwaltung optional und verwaltet seine best
 
 ## Alltag und Sicherheit
 
-Beide Fachentwürfe unabhängig einstellen. **SYNC** bereitet unterschiedliche Zeiten für einen gemeinsamen Abschluss vor; **MATCH** verwendet ausdrücklich Fach 1 für beide Fächer. Beide Fächer müssen frisch bereit/aus melden; vorbereitete Programme und kombinierten Modus vor einer neuen kombinierten Vorbereitung am Gerät freimachen. Kein Heizstart, Software-Zeitsteuerungsersatz, automatisches Wiederholen oder Nachholen alter Befehle wird angefordert.
+Beide Fachentwürfe unabhängig einstellen. **SYNC** bereitet unterschiedliche Zeiten für einen gemeinsamen Abschluss vor; **MATCH** verwendet ausdrücklich Fach 1 für beide Fächer. Beide Fächer dürfen bereit/aus melden oder auf den manuellen Start warten; Fach 1 und danach Fach 2 können ohne vorheriges Freimachen vorbereitet werden. SYNC/MATCH darf vorbereitete, nicht heizende Einstellungen ersetzen. Einzelübertragungen erfordern weiterhin den normalen (nicht kombinierten) Modus. Bestätigungen gelten 120 Sekunden; bei verzögerter Aktualisierung durch den Controller darf für normale Übertragungen ein konsistenter Online-Bericht bis 60 Sekunden Alter verwendet werden. Kein Heizstart, Software-Zeitsteuerungsersatz, automatisches Wiederholen oder Nachholen alter Befehle wird angefordert.
 
 Eine angenommene Antwort bedeutet Annahme durch den Adapter, keine unabhängige Bestätigung am Gerät. Gerät kontrollieren. Nach unklarem Ergebnis nicht erneut senden: Beide Fächer physisch prüfen/freimachen und anschließend ausdrücklich lesend neu freigeben. Geräteschutz und physischer manueller Start bleiben erhalten.
 

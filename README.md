@@ -44,7 +44,7 @@ Airfryer Control is optional for recipe management and owns its existing VeSync 
 
 ## Daily use and safety
 
-Set the two zone drafts independently. **SYNC** prepares different durations for a shared finish; **MATCH** explicitly uses zone 1 settings for both zones. Both zones must freshly report idle/off; physically clear prepared programs and combined mode before a new combined preparation. No heating start, software scheduling workaround, automatic command retry or offline replay is requested.
+Set the two zone drafts independently. **SYNC** prepares different durations for a shared finish; **MATCH** explicitly uses zone 1 settings for both zones. Both zones may report idle/off or waiting for manual start; settings may be sent to zone 1 and then zone 2 without clearing the first. SYNC/MATCH may replace prepared, non-heating settings. Individual sends still require normal (non-combined) mode. Confirmations allow 120 seconds; ordinary updates may reuse a coherent online report up to 60 seconds old when the controller debounces refresh. No heating start, software scheduling workaround, automatic command retry or offline replay is requested.
 
 An accepted response means the adapter accepted settings, not that the appliance has independently confirmed them. Inspect the appliance. After an unknown outcome, do not resend: check/clear both zones physically, then explicitly request read-only re-arm. Device safeguards and physical manual start remain in force.
 

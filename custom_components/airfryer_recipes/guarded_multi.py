@@ -14,7 +14,10 @@ from datetime import datetime, timezone
 import secrets
 import time
 
-from .beta_send import BetaTestBlocked, SendPermit, require, validate_settings
+from .beta_send import (
+    BetaTestBlocked, SendPermit, require, validate_settings,
+    MAX_REPORT_AGE, TTL_SECONDS, PREPARABLE, IDLE,
+)
 from .const import DOMAIN
 from .device_access import authorize_device, AccessDenied
 from .device_discovery import normalize_capabilities
@@ -23,25 +26,30 @@ from .controller_compat import multi_reason, transport_compatible, version_suppo
 from .multi_zone import resolve_sources
 
 
-def _safe_report(fryer):
+def _safe_report(fryer, *, recovery=False):
     now = datetime.now(timezone.utc)
     report = getattr(fryer, "last_report", None)
     require(isinstance(report, datetime) and report.tzinfo is not None
-            and 0 <= (now - report).total_seconds() <= 15, "freshness")
+            and 0 <= (now - report).total_seconds() <= MAX_REPORT_AGE, "freshness")
     require(fryer.online is True and not fryer.last_error and fryer.model == TURBO_TOWER_MODEL, "connection")
     require(type(fryer.revision) is int and fryer.revision >= 0, "freshness")
     state = fryer.state
-    require(state.active is False and state.status in ("bereit", "aus")
-            and state.temp_unit == "celsius" and type(state.sync_type) is int and state.sync_type == 0, "zones")
+    statuses = IDLE if recovery else PREPARABLE
+    require(state.active is False and state.status in statuses
+            and state.temp_unit == "celsius" and type(state.sync_type) is int
+            and state.sync_type in ((0,) if recovery else (0, 1, 2)), "zones")
     require(isinstance(state.zones, dict) and len(state.zones) == 2 and set(state.zones) == {1, 2}
             and all(type(z) is int for z in state.zones), "zones")
-    require(all(z.active is False and z.status in ("bereit", "aus") for z in state.zones.values()), "zones")
-    return (id(state), report, fryer.revision, tuple((i, state.zones[i].status) for i in (1, 2)))
+    require(all(z.active is False and z.status in statuses for z in state.zones.values()), "zones")
+    return (state.status, state.sync_type, tuple(
+        (i, state.zones[i].status, getattr(state.zones[i], "mode", None),
+         getattr(state.zones[i], "set_temp", None), getattr(state.zones[i], "set_time_s", None))
+        for i in (1, 2)))
 
 
-def safe_report(fryer):
+def safe_report(fryer, *, recovery=False):
     try:
-        return _safe_report(fryer)
+        return _safe_report(fryer, recovery=recovery)
     except (AttributeError, TypeError, ValueError) as err:
         if isinstance(err, BetaTestBlocked):
             raise
@@ -74,6 +82,7 @@ class Binding:
         self.info = deepcopy(fryer.info)
         self.identity = next(v for d, v in device.identifiers if d == "airfryer_control")
         self.fingerprint = None
+        self.recovery = False
 
     def check(self):
         from homeassistant.helpers import device_registry as dr
@@ -85,12 +94,22 @@ class Binding:
                 and self.entry.runtime_data is self.runtime and self.runtime.fryers.get(self.identity) is self.fryer
                 and self.runtime.api is self.api and self.api.account_id == self.account_id and self.fryer.info == self.info
                 and not getattr(self.hass, "is_stopping", False), "state_changed")
-        current = safe_report(self.fryer)
+        current = safe_report(self.fryer, recovery=self.recovery)
         require(self.fingerprint is None or current == self.fingerprint, "state_changed")
         return current
 
 
-async def bind(hass, device_id, phases, refresh):
+    async def validate_current(self, phases):
+        self.check()
+        caps = normalize_capabilities(await self.hass.services.async_call(
+            "airfryer_control", "faehigkeiten", {"geraet": self.device_id},
+            blocking=True, return_response=True))
+        validate_phases(caps, phases)
+        require(caps["reported_at"] == self.fryer.last_report.isoformat()
+                and caps["revision"] == self.fryer.revision, "freshness")
+        self.check()
+
+async def bind(hass, device_id, phases, refresh, *, recovery=False):
     from homeassistant.helpers import device_registry as dr
     from homeassistant.loader import async_get_integration
     version = (await async_get_integration(hass, "airfryer_control")).version
@@ -109,19 +128,16 @@ async def bind(hass, device_id, phases, refresh):
     reason = multi_reason(hass, version, device_id, matches[0][1])
     require(reason is None, reason or "adapter_data")
     binding = Binding(hass, device_id, device, *matches[0], version)
+    binding.recovery = recovery
     if refresh:
         before, requested = binding.fryer.last_report, datetime.now(timezone.utc)
         async with asyncio.timeout(20):
             await binding.runtime.async_refresh()  # read-only coordinator operation
-        require(isinstance(binding.fryer.last_report, datetime)
-                and binding.fryer.last_report >= requested
-                and (before is None or binding.fryer.last_report > before), "refresh_failed")
-    binding.check()
-    caps = normalize_capabilities(await hass.services.async_call(
-        "airfryer_control", "faehigkeiten", {"geraet": device_id}, blocking=True, return_response=True))
-    validate_phases(caps, phases)
-    require(caps["reported_at"] == binding.fryer.last_report.isoformat()
-            and caps["revision"] == binding.fryer.revision, "freshness")
+        if recovery:
+            require(isinstance(binding.fryer.last_report, datetime)
+                    and binding.fryer.last_report >= requested
+                    and (before is None or binding.fryer.last_report > before), "refresh_failed")
+    await binding.validate_current(phases)
     binding.fingerprint = binding.check()
     return binding
 
@@ -271,7 +287,7 @@ class MultiSender:
                 connection.subscriptions[subscription] = lambda: self.discard(token)
                 permit.cleanup = lambda: connection.subscriptions.pop(subscription, None)
                 self.pending[token] = dict(uid=uid, device_id=device_id, phases=phases, references=references,
-                    binding=binding, permission=permission, permit=permit, expires=time.monotonic()+15, operation=mode)
+                    binding=binding, permission=permission, permit=permit, expires=time.monotonic()+TTL_SECONDS, operation=mode)
                 result["token"] = token
             return result
         finally:
@@ -288,6 +304,9 @@ class MultiSender:
         transport = None
         locked = False
         async def final_check():
+            require(await self.authorize(prepared["uid"], device) == prepared["permission"], "unauthorized")
+            require(prepared["permit"].active and time.monotonic() < prepared["expires"], "confirmation")
+            await prepared["binding"].validate_current(prepared["phases"])
             require(await self.authorize(prepared["uid"], device) == prepared["permission"], "unauthorized")
             require(prepared["permit"].active and time.monotonic() < prepared["expires"], "confirmation")
             require(device not in self.parent.uncertain and device not in self.parent.batch_devices, "outcome_unknown")
@@ -335,7 +354,7 @@ class MultiSender:
         try:
             from .recipe_model import CookingPhase
             phase = CookingPhase(program="airfry", temperature_c=180, duration_minutes=7)
-            binding = await bind(self.hass, device_id, {"1": phase, "2": phase}, refresh=True)
+            binding = await bind(self.hass, device_id, {"1": phase, "2": phase}, refresh=True, recovery=True)
             require(await self.authorize(connection.user.id, device_id) == permission, "unauthorized")
             binding.check()
             for token, old in tuple(self.pending.items()):

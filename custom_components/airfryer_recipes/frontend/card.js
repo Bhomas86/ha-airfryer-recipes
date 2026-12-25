@@ -15,7 +15,7 @@ const CARD_TEXT = {
     saveError: "Transmission accepted, but last settings could not be saved. Do not resend just to save them.",
     accepted: "Settings accepted by adapter; not confirmed on the appliance. Check the appliance.",
     historyInfo: "Last accepted transmission, not the current appliance settings.",
-    confirm: "Prepare these exact settings once? Check both zones are idle. Cooking starts at the appliance only.",
+    confirm: "Prepare these exact settings once? Check neither zone is cooking. Cooking starts at the appliance only.",
     configTitle: "Title", configDevice: "Home Assistant device ID (optional)", configTest: "Test mode (no device commands)",
     configHelp: "Leave the device ID empty to initially select an available appliance. Administrators grant ordinary users an entire device in the recipe library. Sending prepares settings only; start cooking at the appliance.",
     size: "Card size", graphicSize: "Device graphic size", compact: "Compact", normal: "Normal", large: "Large", small: "Small", showStatus: "Show status", showHistory: "Show last sent settings",
@@ -36,7 +36,7 @@ const CARD_TEXT = {
     saveError: "Übertragung angenommen, letzte Einstellungen konnten aber nicht gespeichert werden. Dafür nicht erneut senden.",
     accepted: "Einstellungen vom Adapter angenommen; keine Gerätebestätigung. Am Gerät kontrollieren.",
     historyInfo: "Letzte angenommene Übertragung, nicht die aktuellen Geräteeinstellungen.",
-    confirm: "Diese Einstellungen einmalig bereitstellen? Beide Fächer müssen ruhen. Garstart nur am Gerät.",
+    confirm: "Diese Einstellungen einmalig bereitstellen? Keines der Fächer darf bereits garen. Garstart nur am Gerät.",
     configTitle: "Titel", configDevice: "Home-Assistant-Geräte-ID (optional)", configTest: "Testmodus (keine Gerätebefehle)",
     configHelp: "Ohne Geräte-ID wird anfangs ein verfügbares Gerät ausgewählt. Administratoren geben normalen Benutzern in der Rezeptbibliothek ein ganzes Gerät frei. Senden stellt nur Einstellungen bereit; Garstart erfolgt am Gerät.",
     size: "Kartengröße", graphicSize: "Größe der Gerätegrafik", compact: "Kompakt", normal: "Normal", large: "Groß", small: "Klein", showStatus: "Status anzeigen", showHistory: "Zuletzt gesendete Einstellungen anzeigen",
@@ -334,7 +334,7 @@ class AirfryerRecipesCard extends AirfryerRecipesPanel {
       await this.loadHistory();
     } catch (error) {
       if (current()) {
-        this.multiUncertain = submitted && error?.code !== "beta_test_blocked";
+        this.multiUncertain = (submitted && error?.code !== "beta_test_blocked") || error?.message === "outcome_unknown";
         this.multiMessage = this.multiUncertain ? this.multiWords.unknown : this.betaError(error);
       }
     } finally {
@@ -356,11 +356,11 @@ class AirfryerRecipesCard extends AirfryerRecipesPanel {
 
   get multiWords() {
     return this._hass?.language?.toLowerCase().startsWith("de") ? {
-      confirm: "Beide Fächer müssen bereit sein. Diese Einstellungen einmalig bereitstellen? Bleibe am Gerät. Start erfolgt nur am Gerät.", liveSync: "SYNC bereitstellen", liveMatch: "MATCH bereitstellen", blocked: "Nicht gesendet. Beide Fächer müssen frisch als bereit gemeldet sein. Prüfe Controller-Schnittstelle, Freigabe, Programme und Zustand.", unknown: "Ergebnis unklar. Nicht erneut senden. Beide Fächer am Gerät prüfen und vorbereitete Programme dort beenden.", title: "Beide Fächer", sync: "SYNC-Vorschau", match: "MATCH-Vorschau",
+      confirm: "Beide Fächer dürfen noch nicht garen. Diese Einstellungen einmalig bereitstellen? Bleibe am Gerät. Start erfolgt nur am Gerät.", liveSync: "SYNC bereitstellen", liveMatch: "MATCH bereitstellen", blocked: "Nicht gesendet. Beide Fächer müssen als bereit, aus oder wartend gemeldet sein. Prüfe Controller-Schnittstelle, Freigabe, Programme und Zustand.", unknown: "Ergebnis unklar. Nicht erneut senden. Beide Fächer am Gerät prüfen und vorbereitete Programme dort beenden.", title: "Beide Fächer", sync: "SYNC-Vorschau", match: "MATCH-Vorschau",
       info: "SYNC plant einen gemeinsamen Abschluss mit unterschiedlichen Werten. MATCH übernimmt die Werte von Fach 1 für beide Fächer. Bereitstellen prüft beide Fächer und startet keinen Garvorgang.",
       missing: "Wähle zuerst die Werte in Fach 1 und für SYNC auch in Fach 2.", delay: "Geplante Wartezeit", noSend: "Nur Vorschau. Nichts an das Gerät gesendet.", guard: "Der Controller unterstützt die neuen Optionen. Unsere Integration prüft fehlende oder unbekannte Fächer selbst.", unreviewed: "Die benötigte Controller-Schnittstelle ist nicht verfügbar oder inkompatibel."
     } : {
-      confirm: "Both zones must be idle. Prepare these settings once? Remain beside the appliance. Start only at the appliance.", liveSync: "Prepare SYNC", liveMatch: "Prepare MATCH", blocked: "Not sent. Both zones must freshly report idle. Check controller interface, permissions, programs and state.", unknown: "Outcome unknown. Do not resend. Check both zones physically and cancel prepared programs there.", title: "Both zones", sync: "SYNC preview", match: "MATCH preview",
+      confirm: "Neither zone may be cooking. Prepare these settings once? Remain beside the appliance. Start only at the appliance.", liveSync: "Prepare SYNC", liveMatch: "Prepare MATCH", blocked: "Not sent. Both zones must report idle, off or waiting for manual start. Check controller interface, permissions, programs and state.", unknown: "Outcome unknown. Do not resend. Check both zones physically and cancel prepared programs there.", title: "Both zones", sync: "SYNC preview", match: "MATCH preview",
       info: "SYNC plans a shared finish with different settings. MATCH applies zone 1 settings to both zones. Preparing checks both zones and does not start cooking.",
       missing: "Select settings in zone 1 first, and in zone 2 for SYNC.", delay: "Planned waiting time", noSend: "Preview only. Nothing sent to the appliance.", guard: "The controller supports the new options. Our integration checks missing or unknown zones itself.", unreviewed: "The required controller interface is unavailable or incompatible."
     };
@@ -442,7 +442,7 @@ class AirfryerRecipesCard extends AirfryerRecipesPanel {
     } catch (error) {
       if (current()) {
         this.betaMessage = submitted && error?.code !== "beta_test_blocked" ? this.words.betaUnknown : this.betaError(error);
-        this.needsRecovery = submitted || error?.message === "outcome_unknown";
+        this.needsRecovery = (submitted && error?.code !== "beta_test_blocked") || error?.message === "outcome_unknown";
       }
     } finally {
       this.betaSubmittingToken = null;

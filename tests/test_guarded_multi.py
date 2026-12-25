@@ -50,7 +50,7 @@ class ReportTests(unittest.TestCase):
                    lambda f:setattr(f.state.zones[1],'active',True),lambda f:setattr(f,'last_error','failure'),
                    lambda f:setattr(f,'online',False),lambda f:setattr(f.state,'active',None),
                    lambda f:setattr(f.state,'sync_type',True),lambda f:setattr(f,'revision',True),
-                   lambda f:setattr(f,'last_report',datetime.now(timezone.utc)-timedelta(seconds=16)),
+                   lambda f:setattr(f,'last_report',datetime.now(timezone.utc)-timedelta(seconds=61)),
                    lambda f:setattr(f,'last_report',datetime.now()),lambda f:setattr(f.state,'temp_unit','fahrenheit')]
         for mutate in mutations:
             f=fryer(); mutate(f)
@@ -82,6 +82,7 @@ class MultiSenderTests(unittest.IsolatedAsyncioTestCase):
             if require != self.binding.fingerprint: raise BetaTestBlocked('state_changed')
             return require
         self.binding.check=check
+        self.binding.validate_current=AsyncMock(side_effect=lambda phases: check())
         self.bind=AsyncMock(return_value=self.binding)
         self.read_patch=patch('custom_components.airfryer_recipes.guarded_multi.bind',self.bind)
         self.read_patch.start();self.addCleanup(self.read_patch.stop)
@@ -295,6 +296,28 @@ class BindingTests(unittest.IsolatedAsyncioTestCase):
         self.hass.services.async_call.assert_not_called()
         self.api._post.assert_not_called()
 
+    async def test_prepared_zones_and_periodic_report_allow_exact_combined_settings(self):
+        from custom_components.airfryer_recipes.guarded_multi import bind
+        self.f.state.status = "wartet_auf_start"
+        self.f.state.zones[1].status = "wartet_auf_start"
+        for operation, phases in (("sync", PHASES), ("match", {"1": PHASES["1"], "2": PHASES["1"]})):
+            binding=await bind(self.hass,'device',phases,True)
+            async def login():
+                self.f.last_report=datetime.now(timezone.utc)
+                self.f.revision += 1
+            self.api._ensure_login.side_effect=login
+            async def final_check():
+                await binding.validate_current(phases)
+            transport=GuardedTransport(self.api,self.f.info,build_payload(operation,phases,"fake"),final_check,lambda:None)
+            await transport.send()
+            self.f.state.sync_type=2 if operation=="sync" else 1
+            self.f.state.zones[2].status="wartet_auf_start"
+        self.assertEqual(self.api._post.await_count,2)
+        for call in self.api._post.await_args_list:
+            self.assertIs(call.args[1]["payload"]["data"]["readyStart"], True)
+        with self.assertRaisesRegex(BetaTestBlocked, "zones"):
+            await bind(self.hass,'device',PHASES,True,recovery=True)
+
     async def test_missing_zone_after_actual_refresh_is_blocked(self):
         from custom_components.airfryer_recipes.guarded_multi import bind
         async def refresh():
@@ -308,5 +331,11 @@ class BindingTests(unittest.IsolatedAsyncioTestCase):
     async def test_unchanged_old_refresh_cannot_fabricate_freshness(self):
         from custom_components.airfryer_recipes.guarded_multi import bind
         self.runtime.async_refresh.side_effect=None
-        with self.assertRaises(BetaTestBlocked): await bind(self.hass,'device',PHASES,True)
+        binding=await bind(self.hass,'device',PHASES,True)
+        binding.check()
+        with self.assertRaisesRegex(BetaTestBlocked, "refresh_failed"):
+            await bind(self.hass,'device',PHASES,True,recovery=True)
+        self.f.last_report=datetime.now(timezone.utc)-timedelta(seconds=61)
+        with self.assertRaisesRegex(BetaTestBlocked, "freshness"):
+            await bind(self.hass,'device',PHASES,True)
         self.api._post.assert_not_called()
