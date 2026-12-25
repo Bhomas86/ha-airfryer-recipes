@@ -24,8 +24,10 @@ UPSTREAM = "airfryer_control"
 MODEL = TURBO_TOWER_MODEL
 VERSION = "1.0.3-beta.3"
 REVIEWED_COMMIT = "a9fc49e37c3d2698d21bfb361192717ff790eb6e"
-TTL_SECONDS = 15
-MAX_REPORT_AGE = 15
+TTL_SECONDS = 120
+MAX_REPORT_AGE = 60
+IDLE = ("aus", "bereit")
+PREPARABLE = (*IDLE, "wartet_auf_start")
 MODE_NAMES = {"airfry": "airfry", "roast": "roast", "bake": "bake", "grill": "grill", "reheat": "reheat", "dry": "dry", "proof": "proof"}
 
 TEST_SETTINGS = {"program": "airfry", "temperature_c": 170, "duration_minutes": 1}
@@ -67,6 +69,7 @@ class Target:
     name: str
     fingerprint: tuple
     unchanged: Callable[[], bool] = lambda: True
+    confirmation_key: tuple | None = None
 
 
 async def read_target(
@@ -76,8 +79,8 @@ async def read_target(
 ) -> Target:
     """Read a coherent idle snapshot; optionally request a read-only refresh.
 
-    The report timestamp is part of the confirmation binding. Even an identical
-    new report invalidates a prepared test, as does a different adapter instance.
+    Ordinary sends may use a recent coherent report when refresh is debounced.
+    Batch/recovery still require a new report and their exact owned states.
     """
     from homeassistant.helpers import device_registry as dr
     from homeassistant.loader import async_get_integration
@@ -142,9 +145,10 @@ async def read_target(
             raise BetaTestBlocked("refresh_failed") from None
         after = getattr(fryer, "last_report", None)
         require(isinstance(after, datetime) and after.tzinfo is not None, "refresh_failed")
-        require(after >= requested_at, "refresh_failed")
-        if isinstance(before, datetime) and before.tzinfo is not None:
-            require(after > before, "refresh_failed")
+        if wait_for_report:
+            require(after >= requested_at, "refresh_failed")
+            if isinstance(before, datetime) and before.tzinfo is not None:
+                require(after > before, "refresh_failed")
     payload = await hass.services.async_call(
         UPSTREAM, "faehigkeiten", {"geraet": device_id},
         blocking=True, return_response=True,
@@ -160,6 +164,7 @@ async def read_target(
     revision = getattr(fryer, "revision", None)
     require(type(revision) is int and revision >= 0 and caps["revision"] == revision, "freshness")
     expected = dict(prepared_zones or {})
+    ordinary = prepared_zones is None and not wait_for_report
     state = fryer.state
     def safe_zones() -> bool:
         if set(state.zones) != {1, 2} or any(type(z) is not int for z in state.zones):
@@ -174,15 +179,20 @@ async def read_target(
                         and item.set_temp == wanted.temperature_c
                         and item.set_time_s == wanted.duration_minutes * 60):
                     return False
-            elif item.status not in ("aus", "bereit"):
+            elif item.status not in (PREPARABLE if ordinary else IDLE):
                 return False
         return True
-    safe_statuses = ("aus", "bereit", "wartet_auf_start") if expected else ("aus", "bereit")
+    safe_statuses = PREPARABLE if ordinary or expected else IDLE
     require(type(state.sync_type) is int and state.sync_type == 0, "zones")
     require(state.temp_unit == "celsius", "zones")
     require(state.status in safe_statuses and state.active is False, "zones")
     require(set(state.zones) == {1, 2} and all(type(z) is int for z in state.zones), "zones")
     statuses = tuple((z, state.zones[z].status) for z in (1, 2))
+    def semantic_state():
+        return (state.status, tuple(
+            (z, getattr(state.zones[z], "mode", None), getattr(state.zones[z], "set_temp", None),
+             getattr(state.zones[z], "set_time_s", None)) for z in (1, 2)))
+    confirmed_state = semantic_state()
     require(safe_zones(), "zones")
     program = next((p for p in caps["programs"] if p["id"] == phase.program), None)
     require(program is not None and program["limits_status"] in ("confirmed", "estimated", "owner_reported")
@@ -209,13 +219,15 @@ async def read_target(
             and type(state.sync_type) is int and state.sync_type == 0
             and state.temp_unit == "celsius" and set(state.zones) == {1, 2}
             and tuple((z, state.zones[z].status) for z in (1, 2)) == statuses
-            and safe_zones()
+            and safe_zones() and semantic_state() == confirmed_state
             and 0 <= (datetime.now(timezone.utc) - reported).total_seconds() <= MAX_REPORT_AGE
         )
 
-    return Target(device.name_by_user or device.name or "Airfryer",
-                  (entry.entry_id, id(runtime), id(fryer), reported.isoformat(), revision,
-                   statuses, programs, MODEL, integration.version), unchanged)
+    fingerprint = (entry.entry_id, id(runtime), id(fryer), reported.isoformat(), revision,
+                   statuses, programs, MODEL, integration.version)
+    # Confirmation binds semantic state, not harmless periodic report counters.
+    return Target(device.name_by_user or device.name or "Airfryer", fingerprint, unchanged,
+                  (*fingerprint[:3], *fingerprint[5:], confirmed_state))
 
 
 @dataclass
@@ -383,7 +395,8 @@ class BetaSender:
             locked = True
             extra = {"settings": prepared.phase} if prepared.variable else {}
             target = await self._read(device_id, prepared.zone_id, **extra)
-            require(target.fingerprint == prepared.target.fingerprint, "state_changed")
+            require((target.confirmation_key or target.fingerprint) ==
+                    (prepared.target.confirmation_key or prepared.target.fingerprint), "state_changed")
             require(await self._authorized(user_id, device_id) == prepared.access_snapshot, "unauthorized")
             require(prepared.permit.active, "connection_changed")
             require(time.monotonic() < prepared.expires, "confirmation")

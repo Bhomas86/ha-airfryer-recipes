@@ -79,10 +79,17 @@ class SenderTests(unittest.IsolatedAsyncioTestCase):
             await self.confirm(first)
         await self.confirm(second)
 
+    async def test_confirmation_remains_valid_after_original_15_second_window(self):
+        with patch("custom_components.airfryer_recipes.beta_send.time.monotonic", return_value=1):
+            token = (await self.prepare())["token"]
+        with patch("custom_components.airfryer_recipes.beta_send.time.monotonic", return_value=31):
+            self.assertEqual((await self.confirm(token))["outcome"], "accepted")
+        self.hass.services.async_call.assert_awaited_once()
+
     async def test_expired_confirmation_never_sends(self):
         with patch("custom_components.airfryer_recipes.beta_send.time.monotonic", return_value=1):
             token = (await self.prepare())["token"]
-        with patch("custom_components.airfryer_recipes.beta_send.time.monotonic", return_value=20):
+        with patch("custom_components.airfryer_recipes.beta_send.time.monotonic", return_value=122):
             with self.assertRaisesRegex(BetaTestBlocked, "confirmation"):
                 await self.confirm(token)
         self.hass.services.async_call.assert_not_awaited()
@@ -163,7 +170,7 @@ class SenderTests(unittest.IsolatedAsyncioTestCase):
     async def test_expiry_during_revalidation_and_inactive_admin_are_blocked(self):
         with patch("custom_components.airfryer_recipes.beta_send.time.monotonic", return_value=1):
             token = (await self.prepare())["token"]
-        with patch("custom_components.airfryer_recipes.beta_send.time.monotonic", side_effect=[2, 20]):
+        with patch("custom_components.airfryer_recipes.beta_send.time.monotonic", side_effect=[2, 122]):
             with self.assertRaisesRegex(BetaTestBlocked, "confirmation"):
                 await self.confirm(token)
         self.hass.auth.async_get_user.return_value.is_active = False
@@ -700,6 +707,35 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(sender.uncertain)
         self.assertTrue(all(z.active is False for z in self.zones.values()))
 
+    async def test_independent_sends_and_reconfiguration_with_periodic_reports(self):
+        self.hass.auth = NS(async_get_user=AsyncMock(return_value=NS(is_admin=True, is_active=True)))
+        self.hass.data = {DOMAIN: {}}
+        sender = BetaSender(self.hass)
+        self.hass.data[DOMAIN]["beta_sender"] = sender
+        sent = []
+        async def service(domain, name, data, **kwargs):
+            if name == "update_entity":
+                return None  # debounced
+            if name == "faehigkeiten":
+                return self.payload
+            self.assertEqual(name, "programm_senden")
+            self.assertEqual((data["variante"], data["einmal"], data["streng"], data["bestaetigen"]),
+                             ("multi_app", True, True, False))
+            sent.append(data["zone"])
+            self.zones[data["zone"]].status = "wartet_auf_start"
+            self.fryer.state.status = "wartet_auf_start"
+            return {"ok": True, "ergebnis": "angenommen", "versuche": 1, "variante": "multi_app",
+                    "gesendet": {k: data[k] for k in ("programm", "temperatur", "minuten", "zone")}}
+        self.hass.services.async_call.side_effect = service
+        for zone in (1, 2, 1):
+            prepared = await sender.prepare("admin", "ha-device", zone, True, "context")
+            self.fryer.last_report = datetime.now(timezone.utc)
+            self.fryer.revision += 1
+            self.payload.update(letzte_meldung=self.fryer.last_report.isoformat(), revision=self.fryer.revision)
+            result = await sender.confirm("admin", prepared["token"], True, "context")
+            self.assertEqual(result["outcome"], "accepted")
+        self.assertEqual(sent, [1, 2, 1])
+
     async def test_both_zones_and_no_control_calls(self):
         for zone in (1, 2):
             target = await self.read(zone)
@@ -726,7 +762,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
             await self.read()
 
     async def test_stale_future_naive_and_mismatched_report_block(self):
-        for stamp in (self.reported - timedelta(seconds=16), self.reported + timedelta(seconds=1),
+        for stamp in (self.reported - timedelta(seconds=61), self.reported + timedelta(seconds=1),
                       self.reported.replace(tzinfo=None), None):
             self.fryer.last_report = stamp
             with self.assertRaisesRegex(BetaTestBlocked, "freshness"):
@@ -741,7 +777,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(BetaTestBlocked, "connection"):
             await self.read()
         self.payload["verbindung"] = "ok"
-        for status in ("gart", "pausiert", "schublade_offen", "wartet_auf_start", "unknown"):
+        for status in ("gart", "pausiert", "schublade_offen", "wartet_auf_sync", "unknown"):
             self.zones[2].status = status
             with self.assertRaisesRegex(BetaTestBlocked, "zones"):
                 await self.read()
@@ -792,10 +828,13 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(calls[1].args[1], "faehigkeiten")
         self.assertFalse(any(c.args[1] == "programm_senden" for c in calls))
 
-    async def test_refresh_returning_without_new_report_is_rejected_even_if_cache_is_recent(self):
-        with self.assertRaisesRegex(BetaTestBlocked, "refresh_failed"):
+    async def test_debounced_refresh_accepts_recent_report_but_not_stale_cache(self):
+        self.assertTrue((await self.refreshing_read()).unchanged())
+        self.fryer.last_report = self.reported - timedelta(seconds=61)
+        self.payload["letzte_meldung"] = self.fryer.last_report.isoformat()
+        with self.assertRaisesRegex(BetaTestBlocked, "freshness"):
             await self.refreshing_read()
-        self.hass.services.async_call.assert_awaited_once()
+        self.assertFalse(any(c.args[1] == "programm_senden" for c in self.hass.services.async_call.await_args_list))
 
     async def test_refresh_timeout_does_not_retry_or_expose_exception(self):
         self.hass.services.async_call.side_effect = TimeoutError("private")
@@ -851,8 +890,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.zones[1].set_time_s = 60
         target = await read_target(self.hass, "ha-device", 2, prepared_zones={1: previous})
         self.assertTrue(target.unchanged())
-        with self.assertRaisesRegex(BetaTestBlocked, "zones"):
-            await self.read()  # Individual sending still blocks prepared zones.
+        self.assertTrue((await self.read(2)).unchanged())  # Normal sending accepts prepared zones.
         self.zones[1].set_temp = 180
         self.assertFalse(target.unchanged())
         with self.assertRaisesRegex(BetaTestBlocked, "zones"):

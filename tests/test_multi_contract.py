@@ -50,10 +50,11 @@ class ContractTests(unittest.IsolatedAsyncioTestCase):
         device={'model':'CAF-DC111S-AEU','connectivity':'reported_online','reported_at':now.isoformat(),
                 'revision':1,'zones':[{'zone_id':1,'status':'idle'},{'zone_id':2,'status':'off'}]}
         self.assertEqual(snapshot_blockers(device,now),[])
+        self.assertEqual(snapshot_blockers({**device, "zones": [{"zone_id": 1, "status": "ready"}, device["zones"][1]]}, now), [])
         for zones in (device['zones'][:1], [device['zones'][0]]*2,
                       [{'zone_id':1,'status':'unknown'},device['zones'][1]]):
             self.assertTrue(snapshot_blockers({**device,'zones':zones},now))
-        for stamp in (now-timedelta(seconds=16),now+timedelta(seconds=1),now.replace(tzinfo=None)):
+        for stamp in (now-timedelta(seconds=61),now+timedelta(seconds=1),now.replace(tzinfo=None)):
             self.assertIn('freshness_unverified',snapshot_blockers({**device,'reported_at':stamp.isoformat()},now))
         self.assertIn('freshness_unverified',snapshot_blockers({**device,'revision':True},now))
 

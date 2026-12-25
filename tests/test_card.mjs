@@ -229,6 +229,17 @@ test("unknown result never updates stored display or retries and offers recovery
   assert.deepEqual(plain(card.history["1"].settings), other);
 });
 
+test("known pre-transmission confirmation failure does not demand physical recovery", async () => {
+  const { card } = makeCard(async (r) => {
+    if (r.type.endsWith("beta_prepare")) return prepared;
+    throw { code: "beta_test_blocked", message: "state_changed" };
+  });
+  card.setConfig({ dry_run: false });
+  await card.sendSettings(validForm);
+  assert.equal(card.needsRecovery, false);
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /data-action="recover"/);
+});
+
 test("storage failure is shown as accepted transmission without retry", async () => {
   const calls = [];
   const { card } = makeCard(async (r) => {
